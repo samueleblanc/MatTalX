@@ -173,6 +173,22 @@ export const cases = [
       out: "\u{1D6FC}\u2032 " },
     { in: "$\\not=$",
       out: "=\u0338 " },
+    // "\\," is the one space that isn't counted in ordinary ones
+    { in: "$x\\,y$",
+      out: "\u{1D465}\u2009\u{1D466} " },
+    { in: "$\\int f(x)\\,dx$",
+      out: "\u222B\u{1D453}(\u{1D465})\u2009\u{1D451}\u{1D465} " },
+    // LaTeX takes it outside math mode too, where it separates a number from its unit
+    { in: "10\\,000",
+      out: "10\u2009000 " },
+    { in: "5\\,kg",
+      out: "5\u2009kg " },
+    // A comma still ends a name when it isn't the whole of one
+    { in: "$\\alpha,\\beta$",
+      out: "\u{1D6FC},\u{1D6FD} " },
+    // A space or a newline after the backslash still writes a backslash
+    { in: "$x\\ y$",
+      out: "\u{1D465}\\\u{1D466} " },
 
     // --- commands built by the user ---
     { in: "$x \\in \\RR$",

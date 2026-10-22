@@ -80,6 +80,23 @@ test("a command that was once misspelled still converts", () => {
     };
 });
 
+test("a backslash and punctuation that means nothing is reported, not left in the text", () => {
+    // These used to end the command name without being part of it, so the backslash
+    // became a token of its own, converted to a backslash, and said nothing: the user
+    // got a stray '\' in their message and never heard about it
+    for (const character of ["/", "-", "+", "<", ">", "|", "?"]) {
+        const result = convert("$x\\" + character + "y$ ", {mathMode: false});
+        assert.ok(result.errors.includes("\\" + character),
+                  "'\\" + character + "' must be reported: " + JSON.stringify(result.errors));
+    };
+});
+
+test("a space or a newline after a backslash still writes a backslash", () => {
+    // Which is what tells the two lists of stoppers apart, so it is worth saying
+    assert.equal(convert("$x\\ y$ ", {mathMode: false}).errors, "");
+    assert.ok(convert("$x\\ y$ ", {mathMode: false}).text.includes("\\"));
+});
+
 test("\\emph turns emphasis on and off, rather than only on", () => {
     // On upright text it is \\textit, but a second one inside the first comes back,
     // which is what makes it \\emph and not an alias
