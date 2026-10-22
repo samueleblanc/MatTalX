@@ -73,6 +73,20 @@ export function buildInputs() {
         if ((typeof d.textCommands[key] !== "function") || (notDeterministic.includes(key))) continue;
         add(key + " {abc}");
         add(key + " abc");
+        add(key + "abc");
+    };
+
+    // A command whose name is punctuation ends at that one character, so what follows it
+    // is its argument or ordinary text, never part of the name (e.g. '\'e', '$a\:b$')
+    const punctuationNamed = (dict) => Object.keys(dict).filter(
+        (key) => (Array.from(key).length === 2) && (!/[A-Za-z]/.test(key[1]))
+    );
+    for (const key of punctuationNamed(d.textCommands)) {
+        add(key + "abc");
+        add("x" + key + "y");
+    };
+    for (const key of punctuationNamed(d.mathDictionary)) {
+        add("$a" + key + "b$");
     };
     for (const s of ["$x^ {2}$", "$x_ {2}$", "$x^ 2$", "$x^ \\alpha$", "$\\sqrt x + y$",
                      "$\\sqrt[3] x$", "$\\frac {1}{2}$", "$\\frac{1} {2}$", "$\\not=$",

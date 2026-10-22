@@ -4235,6 +4235,8 @@ function tokenize(fullTextString, mathmode, spans = null) {
     const commandStoppers = [" ", "\u000A", ",", "/", "-", "+", "<", ">", "|", "?", "(", ")"]; 
     // N.B. Brackets also stops commands (most of the time)
     const potentialCommandStoppers = [":" , ";" , "~", ".", "!", "'", '"', "=", "%", "#"];
+    // What a command name is made of, after the backslash. Anything else ends it at once
+    const letter = /^[A-Za-z]$/;
     const startMathmode = mathmode;
     // Where the maths is, when someone asks. Only mathSpans() does, and only so that a
     // piece of text can be cut up without cutting an expression in half: what counts as
@@ -4287,7 +4289,12 @@ function tokenize(fullTextString, mathmode, spans = null) {
                 temporaryBox = [];
             } else if (potentialCommandStoppers.includes(fullText[i])) {
                 if (fullText[i-1] === "\\") {
-                    temporaryBox.push(fullText[i]);
+                    // The name ends here: a backslash followed by something that isn't a
+                    // letter is a command exactly two characters long, so "\'e" is "\'"
+                    // and then 'e', never a command called "\'e"
+                    outTokens.push(temporaryBox.join("") + fullText[i]);
+                    trigger = false;
+                    temporaryBox = [];
                 } else {
                     outTokens.push(temporaryBox.join(""));
                     outTokens.push(fullText[i]);
@@ -4397,17 +4404,20 @@ function tokenize(fullTextString, mathmode, spans = null) {
                 };
             } else if ((fullText[i] === "^") || (fullText[i] === "_")) {
                 if (fullText[i-1] === "\\") {
-                    if (mathmode) {
-                        outTokens.push(temporaryBox.join("") + fullText[i]);
-                        trigger = false;
-                        temporaryBox = [];
-                    } else {
-                        temporaryBox.push(fullText[i]);
-                    };
+                    outTokens.push(temporaryBox.join("") + fullText[i]);
+                    trigger = false;
+                    temporaryBox = [];
                 } else {
                     outTokens.push(temporaryBox.join(""));
                     temporaryBox = [fullText[i]];
                 };
+            } else if ((fullText[i-1] === "\\") && (!letter.test(fullText[i]))) {
+                // Same rule as above, for the characters that have no branch of their own
+                // (e.g. "\`" and "\*"). It comes last, after the ones that mean something
+                // else on their own: '\(', '\[', '\{', '\$' and the rest
+                outTokens.push(temporaryBox.join("") + fullText[i]);
+                trigger = false;
+                temporaryBox = [];
             } else {
                 temporaryBox.push(fullText[i]);
             };

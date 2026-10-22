@@ -127,6 +127,53 @@ export const cases = [
     { in: "$a {b}$",
       out: "\u{1D44E}\u{1D44F} " },
 
+    // --- commands whose name is punctuation ---
+    // As in LaTeX, a backslash followed by something that isn't a letter is a command two
+    // characters long, so what comes next is its argument and not part of its name:
+    // "\'e", "\' e" and "\'{e}" are three ways of writing the same thing
+    { in: "caf\\'e",
+      out: "cafe\u0301 " },
+    { in: "\\'e",
+      out: "e\u0301 " },
+    { in: "\\' e",
+      out: "e\u0301 " },
+    { in: "\\'{e}",
+      out: "e\u0301 " },
+    { in: "n\\\"aive",
+      out: "na\u0308ive " },
+    { in: "r\\^ole",
+      out: "ro\u0302le " },
+    { in: "\\`a la",
+      out: "a\u0300 la " },
+    { in: "\\'E",
+      out: "E\u0301 " },
+    { in: "\\.e",
+      out: "e\u0307 " },
+    { in: "\\=e",
+      out: "e\u0304 " },
+    { in: "\\~n",
+      out: "n\u0303 " },
+    // Accents still stack, written the way LaTeX stacks them
+    { in: "\\'{\\'{e}}",
+      out: "e\u0301\u0301 " },
+    // The ones that are a symbol rather than an accent lose their backslash the same way
+    { in: "50\\%",
+      out: "50% " },
+    { in: "\\#tag",
+      out: "#tag " },
+    // In math mode the spacing commands are read the same way, argument or not
+    { in: "$a\\:b$",
+      out: "\u{1D44E} \u{1D44F} " },
+    { in: "$a\\;b$",
+      out: "\u{1D44E}  \u{1D44F} " },
+    { in: "$a\\!b$",
+      out: "\u{1D44E}\u{1D44F} " },
+    // The same characters after a name still end it, which is what they were there for
+    { in: "$\\alpha'$",
+      out: "\u{1D6FC}\u2032 " },
+    { in: "$\\not=$",
+      out: "=\u0338 " },
+
     // --- commands built by the user ---
     { in: "$x \\in \\RR$",
       out: "𝑥 ∈ ℝ ",
