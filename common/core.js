@@ -2364,6 +2364,41 @@ const sqrt = (arg, initialCommand) => {
     }
 };
 
+// A fraction written on one line needs brackets around its parts, not around the whole of
+// it: '\frac{a+b}{c}' is '(a+b)/c', and '(a+b/c)' is a different number. Which part needs
+// them is a different question above and below the slash, because a slash and an implied
+// product bind equally and are read left to right, so 'ab/c' already means '(ab)/c' while
+// 'a/bc' does not mean 'a/(bc)'
+
+// What counts as a symbol of its own: not a mark riding on the one before it, not a space
+const standsAlone = (token) => {
+    return (!attachedMarks.has(token)) && (token.trim() !== "") &&
+           (!/^[\u2710\u270E]+$/.test(token));
+};
+
+// A command that comes out as a word, like '\sin' or '\log'. Left bare above a slash it
+// would read as though the slash were inside its argument, as in 'sin x/2'
+const isWord = (token) => {
+    return Array.from(token.replace(/[\p{Mn}\p{Me}]/gu, "")).length > 1;
+};
+
+// Above the slash, brackets only against what binds looser than a product: a sign, a sum,
+// a relation, a word, another slash
+const bracketAbove = (tokens) => {
+    return tokens.some((token) => (looseOperators.has(token)) || (isWord(token)));
+};
+
+// Below the slash, brackets around anything longer than a single symbol
+const bracketBelow = (tokens) => {
+    return tokens.filter(standsAlone).length > 1;
+};
+
+// One side of the slash, with brackets if it needs them
+const fracSide = (tokens, needed, written) => {
+    const text = addSymbolArray(tokens, written);
+    return (needed) ? "(" + text + ")" : text;
+};
+
 const frac = (arg, initialCommand) => {
     // Used to make a fraction
     // If a character doesn't exist in superscript or subscript, it outputs the fraction in the format f(x)/g(x)
@@ -2384,11 +2419,11 @@ const frac = (arg, initialCommand) => {
                 mistakes(initialCommand + "{" + argsText(arg) + "}", undefined, spaces[i]);
             };
         };
-        output = ["(", 
-                  addSymbolArray(arg[0], "\\frac{" + arg[0].join("") + "}" + "{" + arg[1].join("") + "}"), 
-                  "/", 
-                  addSymbolArray(arg[1], "\\frac{" + arg[0].join("") + "}" + "{" + arg[1].join("") + "}"),
-                   ")"];
+        // The name of the command as the user wrote it, for anything it has to report
+        const written = initialCommand + "{" + arg[0].join("") + "}{" + arg[1].join("") + "}";
+        output = [fracSide(arg[0], bracketAbove(arg[0]), written),
+                  "/",
+                  fracSide(arg[1], bracketBelow(arg[1]), written)];
         return output.concat(extraArgs(arg.slice(2), initialCommand));
     };
 };
@@ -5054,6 +5089,56 @@ export function spaceCommand(text) {
     return text;
 };
 
+// What the spacing rules put a space around: the symbols that are read as an operation
+// between two things, rather than as part of one of them. Out here rather than inside the
+// functions below so that the lists are built once instead of on every conversion, and so
+// that a fraction can ask the same question of a token: anything these space out is
+// something a bare slash should not be left sitting beside
+const symbolSpaced = ["\u003D", "\u003C", "\u003E", "\u21D2", "\u21D0", "\u21CD", "\u21CF", "\u21CE", "\u2192", "\u27F6", "\u2190", "\u27F5", 
+                      "\u2194", "\u21AE", "\u219A", "\u219B", "\u27F8", "\u27F9", "\u27F9", "\u21D4", "\u27FA", "\u27FC", "\u21CC", "\u21CB", 
+                      "\u21C0", "\u21C1", "\u21BC", "\u21BD", "\u219E", "\u21A0", "\u21C7", "\u21C9", "\u21F6", "\u21C6", "\u21C4", "\u21DA", 
+                      "\u21DB", "\u21A2", "\u21A3", "\u21DC", "\u21DD", "\u21AD", "\u27FF", "\u21E0", "\u21E2", "\u2208", "\u2209", "\u220B",
+                      "\u2282", "\u2284", "\u2286", "\u2288", "\u2283", "\u2285", "\u2287", "\u2289", "\u228F", "\u2290", "\u2291", "\u2292",
+                      "\u22D0", "\u22D1", "\u2ABF", "\u2AC0", "\u27C3", "\u27C4", "\u2245", "\u2247", "\u221D", "\u2261", "\u2A67", "\u2263",
+                      "\u2260", "\u226E", "\u226F", "\u2264", "\u2A7D", "\u2265", "\u2A7E", "\u2270", "\u2271", "\u2A87", "\u2268", "\u2A88",
+                      "\u2269", "\u2A89", "\u2A8A", "\u22E6", "\u22E7", "\u226A", "\u22D8", "\u226B", "\u22D9", "\u227A", "\u227B", "\u2280",
+                      "\u2281", "\u227C", "\u227D", "\u2AB5", "\u2AB6", "\u2AB9", "\u2ABA", "\u22E8", "\u22E9", "\u27C2", "\u2AEB", "\u2226",
+                      "\u2AF4", "\u2AF5", "\u224D", "\u2227", "\u2228", "\u27CE", "\u27CF", "\u2971", "\u2972", "\u2974", "\u2250", "\u2A66",
+                      "\u00D7", "\u22CA", "\u22C9", "\u225D", "\u2254", "\u2255", "\u2243", "\u2244"];
+const conditionalSpaces = ["\u002B", "\u2212", "\u00B1", "\u2213", "\u2248", "\u223C", "\u224C", "\u2241"];
+
+const chemSymbolSpaced = ["\u21D2", "\u21D0", "\u21CD", "\u21CF", "\u21CE", "\u2192", "\u27F6", "\u2190", "\u27F5", "\u003C", "\u003E",
+                          "\u2194", "\u21AE", "\u219A", "\u219B", "\u27F8", "\u27F9", "\u27F9", "\u21D4", "\u27FA", "\u27FC", "\u21CC", "\u21CB", 
+                          "\u21C0", "\u21C1", "\u21BC", "\u21BD", "\u219E", "\u21A0", "\u21C7", "\u21C9", "\u21F6", "\u21C6", "\u21C4", "\u21DA", 
+                          "\u21DB", "\u21A2", "\u21A3", "\u21DC", "\u21DD", "\u21AD", "\u27FF", "\u21E0", "\u21E2", "\u2208", "\u2209", "\u220B",
+                          "\u2282", "\u2284", "\u2286", "\u2288", "\u2283", "\u2285", "\u2287", "\u2289", "\u228F", "\u2290", "\u2291", "\u2292",
+                          "\u22D0", "\u22D1", "\u2ABF", "\u2AC0", "\u27C3", "\u27C4", "\u2245", "\u2247", "\u221D", "\u2A67", "\u2250", "\u2A66",
+                          "\u2260", "\u226E", "\u226F", "\u2264", "\u2A7D", "\u2265", "\u2A7E", "\u2270", "\u2271", "\u2A87", "\u2268", "\u2A88",
+                          "\u2269", "\u2A89", "\u2A8A", "\u22E6", "\u22E7", "\u226A", "\u22D8", "\u226B", "\u22D9", "\u227A", "\u227B", "\u2280",
+                          "\u2281", "\u227C", "\u227D", "\u2AB5", "\u2AB6", "\u2AB9", "\u2ABA", "\u22E8", "\u22E9", "\u27C2", "\u2AEB", "\u2226", 
+                          "\u2AF4", "\u2AF5", "\u224D", "\u2227", "\u2228", "\u27CE", "\u27CF", "\u2971", "\u2972", "\u2974", "\u00D7", "\u22CA",
+                          "\u22C9", "\u225D", "\u2254", "\u2255"];
+const chemConditionalSpaces = ["\u002B", "\u00B1", "\u2213", "\u2248", "\u223C", "\u224C", "\u2241"];
+
+// noSpaceSymbols is a list of all the symbols (subscript and combined symbol, without spaces) that delay a space to be added.
+// For instance, the spaces in 'x \equiv_{2} 0 \def x \equiv 0 (mod 2)' should be kept the same and therefore 'delay' the space
+// to be added from \equiv because of the subscript.
+const noSpaceSymbols = Object.values(Subscript).concat(Object.values(Above), Object.values(Below)).filter(x => {return x !== spacesChar.add;});
+const spacedChar = characters.concat(noSpaceSymbols, Object.values(Superscript));  // Add space around 'conditionalSpaces' if the previous symbol is in spacedChar
+
+// Every mark that rides on the symbol before it rather than standing on its own: an
+// exponent, a subscript, something written above or below, a prime. A 'b' with a one
+// under it is a single symbol where 'b + 1' is three, which is what tells a fraction
+// which side of its slash a part belongs to
+const attachedMarks = new Set(noSpaceSymbols.concat(Object.values(Superscript),
+                                                    ["\u2032", "\u2033", "\u2034", "\u2057"])
+                                             .filter((mark) => (mark.trim() !== "") &&
+                                                               (!/^[\u2710\u270E]+$/.test(mark))));
+
+// What binds looser than a product, and so has to be shut inside brackets before a slash
+// can be written next to it. The slashes are here too, for a fraction inside a fraction
+const looseOperators = new Set(symbolSpaced.concat(conditionalSpaces, ["/", "\u2215"]));
+
 function adjustSpacesCommon(input, symbolSpaced, conditionalSpaces) {
     // Removes spaces and add some depending on surrounding symbols
     // Used if 'Adjust space' is on
@@ -5066,11 +5151,6 @@ function adjustSpacesCommon(input, symbolSpaced, conditionalSpaces) {
     */
 
     if ((settings.adjustSpaces == true) && (input.length > 2)) {
-        const noSpaceSymbols = Object.values(Subscript).concat(Object.values(Above), Object.values(Below)).filter(x => {return x !== spacesChar.add;});
-        // noSpaceSymbols is a list of all the symbols (subscript and combined symbol, without spaces) that delay a space to be added.
-        // For instance, the spaces in 'x \equiv_{2} 0 \def x \equiv 0 (mod 2)' should be kept the same and therefore 'delay' the space
-        // to be added from \equiv because of the subscript.
-        const spacedChar = characters.concat(noSpaceSymbols, Object.values(Superscript));  // Add space around 'conditionalSpaces' if the previous symbol is in spacedChar
         // Characters, not UTF-16 halves, so a symbol is never read as two things.
         // The marks around what couldn't be converted go first: every command has run by
         // now, and leaving them in would hide the character the spacing rules look at
@@ -5137,36 +5217,12 @@ function adjustSpacesCommon(input, symbolSpaced, conditionalSpaces) {
 function adjustSpaces(input) {
     // Calls adjustSpacesCommon with specific symbols where spaces around them should be added
     // TODO: Maybe they should all be conditionalSpaces?
-    const symbolSpaced = ["\u003D", "\u003C", "\u003E", "\u21D2", "\u21D0", "\u21CD", "\u21CF", "\u21CE", "\u2192", "\u27F6", "\u2190", "\u27F5", 
-                          "\u2194", "\u21AE", "\u219A", "\u219B", "\u27F8", "\u27F9", "\u27F9", "\u21D4", "\u27FA", "\u27FC", "\u21CC", "\u21CB", 
-                          "\u21C0", "\u21C1", "\u21BC", "\u21BD", "\u219E", "\u21A0", "\u21C7", "\u21C9", "\u21F6", "\u21C6", "\u21C4", "\u21DA", 
-                          "\u21DB", "\u21A2", "\u21A3", "\u21DC", "\u21DD", "\u21AD", "\u27FF", "\u21E0", "\u21E2", "\u2208", "\u2209", "\u220B",
-                          "\u2282", "\u2284", "\u2286", "\u2288", "\u2283", "\u2285", "\u2287", "\u2289", "\u228F", "\u2290", "\u2291", "\u2292",
-                          "\u22D0", "\u22D1", "\u2ABF", "\u2AC0", "\u27C3", "\u27C4", "\u2245", "\u2247", "\u221D", "\u2261", "\u2A67", "\u2263",
-                          "\u2260", "\u226E", "\u226F", "\u2264", "\u2A7D", "\u2265", "\u2A7E", "\u2270", "\u2271", "\u2A87", "\u2268", "\u2A88",
-                          "\u2269", "\u2A89", "\u2A8A", "\u22E6", "\u22E7", "\u226A", "\u22D8", "\u226B", "\u22D9", "\u227A", "\u227B", "\u2280",
-                          "\u2281", "\u227C", "\u227D", "\u2AB5", "\u2AB6", "\u2AB9", "\u2ABA", "\u22E8", "\u22E9", "\u27C2", "\u2AEB", "\u2226",
-                          "\u2AF4", "\u2AF5", "\u224D", "\u2227", "\u2228", "\u27CE", "\u27CF", "\u2971", "\u2972", "\u2974", "\u2250", "\u2A66",
-                          "\u00D7", "\u22CA", "\u22C9", "\u225D", "\u2254", "\u2255", "\u2243", "\u2244"];
-    const conditionalSpaces = ["\u002B", "\u2212", "\u00B1", "\u2213", "\u2248", "\u223C", "\u224C", "\u2241"];
     return adjustSpacesCommon(input, symbolSpaced, conditionalSpaces);
 };
 
 function adjustSpaceChem(input) {  // Deprecated
     // Calls adjustSpacesCommon with specific symbols where spaces around them should be added
-    const symbolSpaced = ["\u21D2", "\u21D0", "\u21CD", "\u21CF", "\u21CE", "\u2192", "\u27F6", "\u2190", "\u27F5", "\u003C", "\u003E",
-                          "\u2194", "\u21AE", "\u219A", "\u219B", "\u27F8", "\u27F9", "\u27F9", "\u21D4", "\u27FA", "\u27FC", "\u21CC", "\u21CB", 
-                          "\u21C0", "\u21C1", "\u21BC", "\u21BD", "\u219E", "\u21A0", "\u21C7", "\u21C9", "\u21F6", "\u21C6", "\u21C4", "\u21DA", 
-                          "\u21DB", "\u21A2", "\u21A3", "\u21DC", "\u21DD", "\u21AD", "\u27FF", "\u21E0", "\u21E2", "\u2208", "\u2209", "\u220B",
-                          "\u2282", "\u2284", "\u2286", "\u2288", "\u2283", "\u2285", "\u2287", "\u2289", "\u228F", "\u2290", "\u2291", "\u2292",
-                          "\u22D0", "\u22D1", "\u2ABF", "\u2AC0", "\u27C3", "\u27C4", "\u2245", "\u2247", "\u221D", "\u2A67", "\u2250", "\u2A66",
-                          "\u2260", "\u226E", "\u226F", "\u2264", "\u2A7D", "\u2265", "\u2A7E", "\u2270", "\u2271", "\u2A87", "\u2268", "\u2A88",
-                          "\u2269", "\u2A89", "\u2A8A", "\u22E6", "\u22E7", "\u226A", "\u22D8", "\u226B", "\u22D9", "\u227A", "\u227B", "\u2280",
-                          "\u2281", "\u227C", "\u227D", "\u2AB5", "\u2AB6", "\u2AB9", "\u2ABA", "\u22E8", "\u22E9", "\u27C2", "\u2AEB", "\u2226", 
-                          "\u2AF4", "\u2AF5", "\u224D", "\u2227", "\u2228", "\u27CE", "\u27CF", "\u2971", "\u2972", "\u2974", "\u00D7", "\u22CA",
-                          "\u22C9", "\u225D", "\u2254", "\u2255"];
-    const conditionalSpaces = ["\u002B", "\u00B1", "\u2213", "\u2248", "\u223C", "\u224C", "\u2241"];
-    return adjustSpacesCommon(input, symbolSpaced, conditionalSpaces);
+    return adjustSpacesCommon(input, chemSymbolSpaced, chemConditionalSpaces);
 };
 
 
