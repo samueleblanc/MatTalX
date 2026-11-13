@@ -43,6 +43,18 @@ test("nothing that failed leaks the internal mark into the output", () => {
     };
 });
 
+test("a spacing command inside a fraction is kept, and never reported", () => {
+    // Both forms of a fraction write the space out, so there is nothing to warn about.
+    // What used to be reported here named the wrong command, fired for "\\:" alone and
+    // not for "\\;" or "\\quad", and fired even for "\\hspace", which was the advice it gave
+    for (const text of ["$\\frac{a\\:b}{c}$ ", "$\\frac{a\\;b}{c}$ ", "$\\frac{a\\quad b}{c}$ ",
+                        "$\\frac{a\\hspace{1}b}{c}$ ", "$\\frac{1\\:2}{3}$ ", "$\\frac{a}{b\\:c}$ "]) {
+        const result = convert(text, {mathMode: false});
+        assert.equal(result.errors, "", text + "must convert without a mistake");
+        assert.ok(result.text.includes(" "), "the space itself must survive");
+    };
+});
+
 test("a conversion does not keep the errors of the previous one", () => {
     convert("$\\notacommand$ ", {mathMode: false});
     assert.equal(convert("$\\alpha$ ", {mathMode: false}).errors, "");

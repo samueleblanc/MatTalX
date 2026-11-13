@@ -110,6 +110,15 @@ export const cases = [
       out: "¹⁺²∕₃ " },
     { in: "$\\frac{1}{n+1}$",
       out: "¹∕ₙ₊₁ " },
+    // a space somebody asked for pulls the parts apart, so it is shut in as well
+    { in: "$\\frac{a\\:b}{c}$",
+      out: "(𝑎 𝑏)/𝑐 " },
+    { in: "$\\frac{a\\;b}{c}$",
+      out: "(𝑎  𝑏)/𝑐 " },
+    { in: "$\\frac{a\\quad b}{c}$",
+      out: "(𝑎   𝑏)/𝑐 " },
+    { in: "$\\frac{a}{b\\:c}$",
+      out: "𝑎/(𝑏 𝑐) " },
     // --- math mode delimiters ---
     { in: "Let \\(f(x) = x^2\\) be a function",
       out: "Let 𝑓(𝑥) = 𝑥² be a function " },

@@ -2379,13 +2379,20 @@ const standsAlone = (token) => {
 // A command that comes out as a word, like '\sin' or '\log'. Left bare above a slash it
 // would read as though the slash were inside its argument, as in 'sin x/2'
 const isWord = (token) => {
-    return Array.from(token.replace(/[\p{Mn}\p{Me}]/gu, "")).length > 1;
+    return Array.from(token.replace(/[\p{Mn}\p{Me}\u2710\u270E]/gu, "")).length > 1;
+};
+
+// A space somebody asked for. The arithmetic would not need brackets around 'a b', since
+// two things side by side are a product either way, but the gap pulls them apart on the
+// page and leaves the slash looking as though it belonged to the second one alone
+const isSpacing = (token) => {
+    return /^[\u2710\u270E]+$/.test(token);
 };
 
 // Above the slash, brackets only against what binds looser than a product: a sign, a sum,
 // a relation, a word, another slash
 const bracketAbove = (tokens) => {
-    return tokens.some((token) => (looseOperators.has(token)) || (isWord(token)));
+    return tokens.some((token) => (looseOperators.has(token)) || (isWord(token)) || (isSpacing(token)));
 };
 
 // Below the slash, brackets around anything longer than a single symbol
@@ -2412,13 +2419,6 @@ const frac = (arg, initialCommand) => {
     if ((!hasFailure(output)) && (output.filter(e => accents[e] !== undefined).length === 0)) {
         return output.concat(extraArgs(arg.slice(2), initialCommand));
     } else {
-        // TODO: Why???
-        if (argsText(arg).includes(spacesChar.add)) {
-            const spaces = arg.filter(c => {return c.includes(spacesChar.add)});
-            for (let i in spaces) {
-                mistakes(initialCommand + "{" + argsText(arg) + "}", undefined, spaces[i]);
-            };
-        };
         // The name of the command as the user wrote it, for anything it has to report
         const written = initialCommand + "{" + arg[0].join("") + "}{" + arg[1].join("") + "}";
         output = [fracSide(arg[0], bracketAbove(arg[0]), written),
@@ -4904,7 +4904,7 @@ function mistakes(textInput, textOutput, letter="", shown=undefined) {
                 if (letter.includes(spacesChar.add)) {
                     if (textInput.substring(0,5) === "\\text") {
                         errorsList += spaceCommand(textInput + " \u2192 Spaces are kept inside '" + textInput.replace(/{.*}/g, "") + "{}', no need for a spacing command") + "\r\n";
-                    } else if ((textInput[0] === "^") || (textInput[0] === "_") || (textInput.substring(0,5) == "\\frac")) {
+                    } else if ((textInput[0] === "^") || (textInput[0] === "_")) {
                         const initialSpaceCommand = ["\\:", "\\;", "\\quad", "\\qquad"];
                         errorsList += spaceCommand(textInput + " \u2192 Replace '" + initialSpaceCommand[letter.length-1] + "' by '\\hspace{" + letter.length + "}'") + "\r\n";
                     } else {
