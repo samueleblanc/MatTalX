@@ -16,6 +16,7 @@ export const defaultConversionSettings = {
     mathFont : true,
     mathMode : true,
     adjustSpaces : true,
+    adjustFormatting : false,
     customCommands : []   // Array of {type, newInput, output}, as built in the settings box
 };
 let settings = {...defaultConversionSettings};
@@ -3960,7 +3961,7 @@ const lettersMath = {
     "z" : "\u{1D467}",
     "\u2710" : spacesChar.add,
     " " : " ",
-    "\u000A" : "",
+    "\u000A" : "\u000A",
     "" : ""
 };
 
@@ -4061,7 +4062,7 @@ const lettersNoFont = {
     "z" : "z",
     "\u2710" : " ",
     " " : " ",
-    "\u000A" : "",
+    "\u000A" : "\u000A",
     "" : ""
 };
 
@@ -4163,7 +4164,7 @@ const lettersOutMathMode = {
     "z" : "z",
     "\u2710" : " ",
     " " : " ",
-    "\u000A" : "",
+    "\u000A" : "\u000A",
     "" : ""
 };
 
@@ -4723,7 +4724,7 @@ function tokensToText(tokens, dictMM, dictOut, adjustSpacing, callSpaceCommand=t
     } else if (argDepth < 0) {
         mistakes("Unbalanced curly brackets ('{', '}')", undefined, "Too many '}'");
     };
-    return (callSpaceCommand) ? spaceCommand(trimLineBreaks(outText)) : outText;
+    return (callSpaceCommand) ? spaceCommand(adjustFormatting(outText)) : outText;
 };
 
 
@@ -5091,7 +5092,8 @@ const removeBefore = new RegExp(anySpace + spacesChar.remove, "g");
 const removeAlone = new RegExp(spacesChar.remove, "g");
 const writeSpace = new RegExp(spacesChar.add, "g");
 const writeBreak = new RegExp(lineBreak, "g");
-const aroundBreaks = new RegExp(breakFiller + "(?:" + lineBreak + breakFiller + ")+", "gu");
+const anyBreak = "[" + lineBreak + "\u000A]";
+const aroundBreaks = new RegExp(breakFiller + "(?:" + anyBreak + breakFiller + ")+", "gu");
 
 function removeSpaces(text) {
     // The "\!" command, which takes a space beside it away along with itself. A space the
@@ -5099,11 +5101,31 @@ function removeSpaces(text) {
     return text.replace(removeAfter, "").replace(removeBefore, "").replace(removeAlone, "");
 };
 
-function trimLineBreaks(text) {
-    // A line MatTalX breaks starts clean, the way it does in LaTeX: the ordinary spaces on
-    // either side of the break belong to the break, not to the lines. A space somebody
-    // asked for stays, which is why this reads the marks and not the text they become
-    return text.replace(aroundBreaks, (run) => run.replace(/ /g, ""));
+function adjustFormatting(text) {
+    // A line starts clean, the way it does in LaTeX: the ordinary spaces on either side of
+    // a break belong to the break, not to the lines. A space somebody asked for stays,
+    // which is why this reads the marks and not the text they become
+    // With 'Adjust formatting' on, a newline the user typed is also read the way LaTeX
+    // reads one: a single one holds two lines apart by a space, and two or more make a
+    // blank line. A break MatTalX was asked for ('\\', '\[', '\vskip') always breaks
+    return text.replace(aroundBreaks, (run) => {
+        const characters = Array.from(run);
+        const typed = characters.filter((character) => character === "\u000A").length;
+        // An ordinary space is part of the break; a space of any other kind was asked for
+        const kept = characters.filter((character) => character !== " ");
+        if (!settings.adjustFormatting) {
+            return kept.join("");
+        };
+        if (typed >= 2) {
+            // Past the two that make the blank line, another one says nothing more
+            let seen = 0;
+            return kept.filter((character) => (character !== "\u000A") || (++seen <= 2)).join("");
+        };
+        // One typed newline is a space between the lines, and nothing at all when something
+        // already holds them apart: a break of MatTalX's own, or a space that was asked for
+        const rest = kept.filter((character) => character !== "\u000A");
+        return ((typed === 1) && (rest.length === 0)) ? " " : rest.join("");
+    });
 };
 
 export function spaceCommand(text) {

@@ -74,11 +74,13 @@ test("what is written can be read back", async () => {
 });
 
 test("the stored settings become what convert() expects", () => {
-    const settings = {...defaultSettings, mode: false, font: true, spaces: false, built_commands: [1]};
+    const settings = {...defaultSettings, mode: false, font: true, spaces: false,
+                      formatting: true, built_commands: [1]};
     assert.deepEqual(conversionSettings(settings), {
         mathMode: false,
         mathFont: true,
         adjustSpaces: false,
+        adjustFormatting: true,
         customCommands: [1]
     });
 });

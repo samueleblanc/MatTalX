@@ -65,6 +65,7 @@ body {
 #docs,
 #git,
 #adjustSpaces,
+#adjustFormatting,
 #changeFont,
 #changeMode,
 #settingsBtn,
@@ -76,6 +77,7 @@ body {
 #docs,
 #git,
 #adjustSpaces,
+#adjustFormatting,
 #changeFont,
 #changeMode,
 #settingsBtn {
@@ -101,6 +103,7 @@ body {
 #git       { background-image: url("images/github.png"); }
 #settingsBtn { background-image: url("images/setting.png"); }
 #adjustSpaces,
+#adjustFormatting,
 #changeFont,
 #changeMode {
     /* border-box, or this indent is added to the 100% width above and the menu grows a
@@ -297,6 +300,7 @@ body.lightChosen #subtitle { color: #0f8867; }
     #docs, 
     #git, 
     #adjustSpaces,
+    #adjustFormatting,
     #changeFont,
     #changeMode,
     #settingsBtn {
@@ -306,6 +310,7 @@ body.lightChosen #subtitle { color: #0f8867; }
     #docs:hover,
     #git:hover,
     #adjustSpaces:hover,
+    #adjustFormatting:hover,
     #changeFont:hover,
     #changeMode:hover,
     #settingsBtn:hover {
@@ -401,6 +406,7 @@ body.lightChosen #subtitle { color: #0f8867; }
     #docs, 
     #git, 
     #adjustSpaces,
+    #adjustFormatting,
     #changeFont,
     #changeMode,
     #settingsBtn {
@@ -410,6 +416,7 @@ body.lightChosen #subtitle { color: #0f8867; }
     #docs:hover,
     #git:hover,
     #adjustSpaces:hover,
+    #adjustFormatting:hover,
     #changeFont:hover,
     #changeMode:hover,
     #settingsBtn:hover  {

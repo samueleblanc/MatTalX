@@ -17,6 +17,7 @@ export const configs = [
     { name: "noMathFont", mathFont: false, mathMode: true,  adjustSpaces: true  },
     { name: "noSpacing",  mathFont: true,  mathMode: true,  adjustSpaces: false },
     { name: "noMathMode", mathFont: true,  mathMode: false, adjustSpaces: true  },
+    { name: "formatting", mathFont: true,  mathMode: true,  adjustSpaces: true, adjustFormatting: true },
     { name: "customCmds", mathFont: true,  mathMode: true,  adjustSpaces: true, customCommands: [
         { type: "\\newcommand",              newInput: "\\RR",    output: "\\mathbb{R}" },
         { type: "\\renewcommand",            newInput: "\\alpha", output: "\\beta"      },
@@ -42,6 +43,11 @@ export function buildInputs() {
         "$\\begin{matrix} a & b \\\\ c & d \\end{matrix}$",
         "text outside $and inside$ then outside",
         "$\\RR$", "$\\Aut{G}$", "$\\snow$", "$x \\in \\RR$",
+        // More than one line, for the breaks and the spaces that sit around them
+        "line one\nline two", "para one\n\npara two", "a\n\n\n\nb", "a \n b",
+        "Theorem:\n    If $x>0$ then\n    done", "a \\hspace{2}\nb",
+        "a \\\\ b", "a \\\\   b", "a \\vskip{2} b", "a\\newline b",
+        "Dear Mister,\n\nHere's an integral \\[\\int f(x)dx.\\] It converges.\n\nBest,\nMe",
     ]) add(s);
 
     // Every command, called with an argument when it is a function
@@ -106,6 +112,7 @@ export function runCorpus(convert) {
                     mathFont : config.mathFont,
                     mathMode : config.mathMode,
                     adjustSpaces : config.adjustSpaces,
+                    adjustFormatting : config.adjustFormatting || false,
                     customCommands : config.customCommands || []
                 });
                 return [input, result.text, result.errors];

@@ -94,6 +94,7 @@ const completionPopup = document.getElementById("completion");
 
 // Adjust spaces button
 const spacesButton = document.getElementById("adjust");
+const formattingButton = document.getElementById("formatting");
 
 // Mathematical font button
 const changeFontButton = document.getElementById("mathFont");
@@ -150,12 +151,12 @@ const commandsBuilt = document.getElementById("commandsBuilt");
 
 // Keeping what the user does, as they do it
 
-// The first box and the three switches of the question mark menu
+// The first box and the four switches of the question mark menu
 textIn.addEventListener("input", () => {
     messageRead();
     saveSoon();
 });
-for (const button of [spacesButton, changeFontButton, changeModeButton]) {
+for (const button of [spacesButton, formattingButton, changeFontButton, changeModeButton]) {
     button.addEventListener("change", () => {
         messageRead();
         saveSoon();
@@ -307,6 +308,7 @@ function settingsFromBox() {
     return {
         "box1" : textIn.value,
         "spaces" : spacesButton.checked,
+        "formatting" : formattingButton.checked,
         "font" : changeFontButton.checked,
         "mode" : changeModeButton.checked,
         "dark_mode" : darkMode.checked,
@@ -383,13 +385,14 @@ function settingChanged() {
 };
 
 function applyTextAndToggles(settings) {
-    // The first box and the three checkboxes of the dropdown
+    // The first box and the four checkboxes of the dropdown
     // The example belongs to the welcome message, which is not stored: while it is still
     // standing, applying the settings again would empty the box from under it
     if (!welcomeStanding) {
         textIn.value = settings["box1"];
     };
     spacesButton.checked = settings["spaces"];
+    formattingButton.checked = settings["formatting"];
     changeFontButton.checked = settings["font"];
     changeModeButton.checked = settings["mode"];
 };
@@ -563,6 +566,7 @@ function updateMainColors() {
     const docsBtn = document.getElementById("docs");
     const gitBtn = document.getElementById("git");
     const adjustSpacesBtn = document.getElementById("adjustSpaces");
+    const adjustFormattingBtn = document.getElementById("adjustFormatting");
     const changeFontBtn = document.getElementById("changeFont");
     const changeModeBtn = document.getElementById("changeMode");
     const settingsContent = document.getElementById("settingsContent");
@@ -615,6 +619,14 @@ function updateMainColors() {
     });
     adjustSpacesBtn.addEventListener("mouseleave", (e) => {
         adjustSpacesBtn.style.backgroundColor = mainColors["btnDropdown"]["background"][i];
+    });
+    adjustFormattingBtn.style.color = mainColors["btnDropdown"]["color"][i];
+    adjustFormattingBtn.style.backgroundColor = mainColors["btnDropdown"]["background"][i];
+    adjustFormattingBtn.addEventListener("mouseenter", (e) => {
+        adjustFormattingBtn.style.backgroundColor = mainColors["btnDropdown"]["hover"][i];
+    });
+    adjustFormattingBtn.addEventListener("mouseleave", (e) => {
+        adjustFormattingBtn.style.backgroundColor = mainColors["btnDropdown"]["background"][i];
     });
     changeFontBtn.style.color = mainColors["btnDropdown"]["color"][i];
     changeFontBtn.style.backgroundColor = mainColors["btnDropdown"]["background"][i];

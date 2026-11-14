@@ -44,6 +44,7 @@ export const touchScreen = ((typeof window !== "undefined") && (window.matchMedi
 export const defaultSettings = {
     "box1" : "",                          // The text left in the first box
     "spaces" : true,
+    "formatting" : false,               // Off, so a line break stays where the user put it
     "font" : true,
     "mode" : false,                       // Off, so '$', '\(' and '\[' say where the maths is
     "dark_mode" : prefersDarkMode,
@@ -155,6 +156,7 @@ export function conversionSettings(settings) {
         mathMode : settings["mode"],
         mathFont : settings["font"],
         adjustSpaces : settings["spaces"],
+        adjustFormatting : settings["formatting"],
         customCommands : settings["built_commands"]
     };
 };
