@@ -107,7 +107,8 @@ test("a backslash and punctuation that means nothing is reported, not left in th
     // These used to end the command name without being part of it, so the backslash
     // became a token of its own, converted to a backslash, and said nothing: the user
     // got a stray '\' in their message and never heard about it
-    for (const character of ["/", "-", "+", "<", ">", "|", "?"]) {
+    // '|' is not in the list: '\|' is LaTeX's name for the double bar, so it converts
+    for (const character of ["/", "-", "+", "<", ">", "?"]) {
         const result = convert("$x\\" + character + "y$ ", {mathMode: false});
         assert.ok(result.errors.includes("\\" + character),
                   "'\\" + character + "' must be reported: " + JSON.stringify(result.errors));

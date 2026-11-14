@@ -11,7 +11,7 @@ export const cases = [
     { in: "Let $A \\in M_{mxn}(K)$ be a matrix",
       out: "Let 𝐴 ∈ 𝑀ₘₓₙ(𝐾) be a matrix " },
     { in: "$f:\\mathbb{R} \\rightarrow \\mathbb{R} ; x \\mapsto f(x) \\coloneqq x^{2}$",
-      out: "𝑓∶ℝ → ℝ;𝑥 ⟼ 𝑓(𝑥) ≔ 𝑥² " },
+      out: "𝑓∶ℝ → ℝ;𝑥 ↦ 𝑓(𝑥) ≔ 𝑥² " },
     { in: "Let $f$ be a function such that $f(x) \\geq 0 \\forall x \\in \\mathbb{Z}$",
       out: "Let 𝑓 be a function such that 𝑓(𝑥) ≥ 0∀𝑥 ∈ ℤ " },
     { in: "$\\mathbf{\\mathfrak{abc}}$",
@@ -342,6 +342,82 @@ export const cases = [
     // A space or a newline after the backslash still writes a backslash
     { in: "$x\\ y$",
       out: "\u{1D465}\\\u{1D466} " },
+
+
+    // --- the symbols and names LaTeX has, added beside the ones MatTalX already had ---
+    // the large operators LaTeX writes with a 'big' name
+    { in: "$\\bigcup_{i=1}^{n} A_i$",
+      out: "\u22C3\u1D62\u208C\u2081\u207F\u{1D434}\u1D62 " },
+    { in: "$\\bigcap A$",
+      out: "\u22C2\u{1D434} " },
+    { in: "$\\bigsqcup A$",
+      out: "\u2A06\u{1D434} " },
+    // an operator's name, upright, the way '\sin' and '\log' already were
+    { in: "$\\exp(x)$",
+      out: "exp(\u{1D465}) " },
+    { in: "$\\limsup a_n$",
+      out: "lim sup\u{1D44E}\u2099 " },
+    // two of them in a row are written the way two words already were
+    { in: "$\\dim \\ker T$",
+      out: "dimker\u{1D447} " },
+    // the AMS relations are spaced out like the orders already there
+    { in: "$a \\leqq b$",
+      out: "\u{1D44E} \u2266 \u{1D44F} " },
+    { in: "$a \\subsetneq b$",
+      out: "\u{1D44E} \u228A \u{1D44F} " },
+    { in: "$a \\lessdot b$",
+      out: "\u{1D44E} \u22D6 \u{1D44F} " },
+    // a binary operation is not, like '\oplus' and the rest
+    { in: "$a \\dotplus b$",
+      out: "\u{1D44E}\u2214\u{1D44F} " },
+    // '\mapsto' is the short arrow, and the long one it used to give is named
+    { in: "$x \\mapsto y$",
+      out: "\u{1D465} \u21A6 \u{1D466} " },
+    { in: "$x \\longmapsto y$",
+      out: "\u{1D465} \u27FC \u{1D466} " },
+    // same for '\amalg' and '\coprod', and for '\bowtie' and '\Join'
+    { in: "$a \\amalg b$",
+      out: "\u{1D44E}\u2A3F\u{1D44F} " },
+    { in: "$\\coprod A$",
+      out: "\u2210\u{1D434} " },
+    { in: "$a \\bowtie b$",
+      out: "\u{1D44E}\u22C8\u{1D44F} " },
+    { in: "$a \\Join b$",
+      out: "\u{1D44E}\u2A1D\u{1D44F} " },
+    // the double bar, which had no command at all
+    { in: "$\\|x\\|$",
+      out: "\u2016\u{1D465}\u2016 " },
+    { in: "$\\Vert x \\Vert$",
+      out: "\u2016\u{1D465}\u2016 " },
+    // shapes, and the symbols LaTeX counts as ordinary ones
+    { in: "$\\triangle ABC$",
+      out: "\u25B3\u{1D434}\u{1D435}\u{1D436} " },
+    { in: "$\\checkmark$",
+      out: "\u2713 " },
+    { in: "$\\Re z + \\Im z$",
+      out: "\u211C\u{1D467} + \u2111\u{1D467} " },
+    // the dotless pair follows the font, like a letter
+    { in: "$\\imath + \\jmath$",
+      out: "\u{1D6A4} + \u{1D6A5} " },
+    // a third derivative, a wide accent and an arrow written leftwards
+    { in: "$\\dddot{x}$",
+      out: "\u{1D465}\u20DB " },
+    { in: "$\\widehat{x}$",
+      out: "\u{1D465}\u0302 " },
+    { in: "$\\overleftarrow{x}$",
+      out: "\u{1D465}\u20D6 " },
+    // LaTeX's own name for a symbol MatTalX already wrote
+    { in: "$a \\le b \\ne c$",
+      out: "\u{1D44E} \u2264 \u{1D44F} \u2260 \u{1D450} " },
+    // Unicode has no combining brace, so this one is a symbol of its own
+    { in: "$\\overbrace{x}$",
+      out: "\u23DE\u{1D465} " },
+    { in: "$\\ulcorner A \\urcorner$",
+      out: "\u231C\u{1D434}\u231D " },
+    // The font the dotless pair follows is the one the setting asks for
+    { in: "$\\imath$",
+      out: "\u0131 ",
+      settings: {mathFont: false} },
 
     // --- commands built by the user ---
     { in: "$x \\in \\RR$",

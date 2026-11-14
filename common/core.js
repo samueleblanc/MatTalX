@@ -93,6 +93,7 @@ const characters = "AÀÂBCÇDEÉÈËÊFGHIJKLMNOÔÖPQRSTUÙÛVWXYZaàâbcçde�
                    "ΑαΒβΓγδΖζΗηθϑΙιΚκϰΛλΜμΝνξΟοΠπϖΡρϱΣσςΤτΥυϕφΧχΨψΩω" + 
                    "𝝖𝝰𝝗𝝱𝝘𝝲𝛅𝝛𝝵𝝜𝝶𝛉𝛝𝝞𝛊𝝟𝝹𝞌𝝠𝝺𝝡𝝻𝝢𝝼𝝽𝝤𝝾𝝥𝝿𝞏𝝦𝞀𝞎𝝨𝞂𝞁𝝩𝞃𝝪𝞄𝞍𝞅𝝬𝞆𝝭𝞇𝝮𝞈" +
                    "ℾℽℿℼ⅀" + 
+                   "𝚤𝚥ıȷ" +  // The dotless pair, in both fonts
                    ")]}⦆⟧⦄";  // Only right parentheses, since the algorithm to adjust spaces only looks at the previous symbol
 
 /** Functions (as const) **/
@@ -2502,6 +2503,9 @@ const tilde = (arg, initialCommand) => {if ((arg == "\u27F6") || (arg == "\u219
 const dot = (arg, initialCommand) => {if ((arg == "=") || (arg == "\u003D")) {return ["\u2250"]} else if (arg == "\u2261") {return ["\u2A67"]} else {return combineSymbols(arg, initialCommand, "\u0307")}};
 
 const ddot = (arg, initialCommand) => {return combineSymbols(arg, initialCommand, "\u0308")};
+const dddot = (arg, initialCommand) => {return combineSymbols(arg, initialCommand, "\u20DB")};
+const ddddot = (arg, initialCommand) => {return combineSymbols(arg, initialCommand, "\u20DC")};
+const overleftarrow = (arg, initialCommand) => {return combineSymbols(arg, initialCommand, "\u20D6")};
 
 const underarrow = (arg, initialCommand) => {return combineSymbols(arg, initialCommand, "\u0362", "\u0362")};
 
@@ -2675,7 +2679,7 @@ const mathDictionary = {
     "\\boxminus" : "\u229F",
     "\\boxtimes" : "\u22A0",
     "\\boxdot" : "\u22A1",
-    "\\amalg" : "\u2210",
+    "\\amalg" : "\u2A3F",  // U+2210, which this gave until now, is '\coprod'
     "\\tprime" : "\u2034",
     "\\lthree" : "\u22CB",
     "\\rthree" : "\u22CC",
@@ -2693,6 +2697,50 @@ const mathDictionary = {
     "\\divideontimes" : "\u22C7",
     "\\smashtimes" : "\u2A33",
     "\\fracline" : "\u2215",  // Better suited for superscript over subscript
+
+    // The large (n-ary) operators LaTeX writes with a 'big' name. '\bigoplus',
+    // '\bigotimes' and '\bigodot' are above, with the circled binaries they belong to
+    "\\bigcap" : "\u22C2",
+    "\\bigcup" : "\u22C3",
+    "\\bigvee" : "\u22C1",
+    "\\bigwedge" : "\u22C0",
+    "\\bigsqcup" : "\u2A06",
+    "\\bigsqcap" : "\u2A05",
+    "\\biguplus" : "\u2A04",
+    "\\bigtimes" : "\u2A09",
+    "\\coprod" : "\u2210",  // the character '\amalg' gave until now
+    "\\Join" : "\u2A1D",  // likewise for '\bowtie'
+
+    // An operator's name, written upright the way LaTeX writes it. The ones that are
+    // two words apart keep the space between them, which is why they are built rather
+    // than written out: an ordinary space here would be counted like any other
+    "\\exp" : "exp",
+    "\\sinh" : "sinh",
+    "\\cosh" : "cosh",
+    "\\tanh" : "tanh",
+    "\\coth" : "coth",
+    "\\sup" : "sup",
+    "\\inf" : "inf",
+    "\\limsup" : "lim"+spacesChar.add+"sup",
+    "\\liminf" : "lim"+spacesChar.add+"inf",
+    "\\injlim" : "inj"+spacesChar.add+"lim",
+    "\\projlim" : "proj"+spacesChar.add+"lim",
+    "\\gcd" : "gcd",
+    "\\deg" : "deg",
+    "\\dim" : "dim",
+    "\\ker" : "ker",
+    "\\hom" : "hom",
+    "\\arg" : "arg",
+    "\\Pr" : "Pr",
+
+    // The AMS binary operators
+    "\\dotplus" : "\u2214",
+    "\\intercal" : "\u22BA",
+    "\\circledcirc" : "\u229A",
+    "\\circleddash" : "\u229D",
+    "\\doublebarwedge" : "\u2A5E",
+    "\\cupdot" : "\u228D",
+    "\\cupleftarrow" : "\u228C",  // a multiset union
 
     // Relations
     "\\forall" : "\u2200",
@@ -2784,7 +2832,7 @@ const mathDictionary = {
     "\\nmid" : "\u2224",
     "\\asymp" : "\u224D",
     "\\neg" : "\u00AC",
-    "\\bowtie" : "\u2A1D",
+    "\\bowtie" : "\u22C8",  // U+2A1D, which this gave until now, is '\Join'
     "\\vdash" : "\u22A2",
     "\\nvdash" : "\u22AC",
     "\\dashv" : "\u22A3",
@@ -2828,6 +2876,63 @@ const mathDictionary = {
     "\\curl" : "curl",
     "\\ratio" : "\u2236",  // Same as ":", except with "!chem"
 
+    // The AMS relations. The negated and the slanted members of these families are
+    // above; these are the plain ones
+    "\\leqq" : "\u2266",
+    "\\geqq" : "\u2267",
+    "\\lesssim" : "\u2272",
+    "\\gtrsim" : "\u2273",
+    "\\lessapprox" : "\u2A85",
+    "\\gtrapprox" : "\u2A86",
+    "\\lessgtr" : "\u2276",
+    "\\gtrless" : "\u2277",
+    "\\lessdot" : "\u22D6",
+    "\\gtrdot" : "\u22D7",
+    "\\lesseqgtr" : "\u22DA",
+    "\\gtreqless" : "\u22DB",
+    "\\lesseqqgtr" : "\u2A8B",
+    "\\gtreqqless" : "\u2A8C",
+    "\\eqslantless" : "\u2A95",
+    "\\eqslantgtr" : "\u2A96",
+    "\\eqless" : "\u22DC",
+    "\\eqgtr" : "\u22DD",
+    "\\precsim" : "\u227E",
+    "\\succsim" : "\u227F",
+    "\\precapprox" : "\u2AB7",
+    "\\succapprox" : "\u2AB8",
+    "\\curlyeqprec" : "\u22DE",
+    "\\curlyeqsucc" : "\u22DF",
+    "\\subseteqq" : "\u2AC5",
+    "\\supseteqq" : "\u2AC6",
+    "\\subsetneq" : "\u228A",
+    "\\supsetneq" : "\u228B",
+    "\\subsetneqq" : "\u2ACB",
+    "\\supsetneqq" : "\u2ACC",
+    "\\approxeq" : "\u224A",
+    "\\eqsim" : "\u2242",
+    "\\backsimeq" : "\u22CD",
+    "\\Bumpeq" : "\u224E",
+    "\\bumpeq" : "\u224F",
+    "\\Doteq" : "\u2251",
+    "\\risingdotseq" : "\u2253",
+    "\\fallingdotseq" : "\u2252",
+    "\\circeq" : "\u2257",
+    "\\eqcirc" : "\u2256",
+    "\\Vvdash" : "\u22AA",
+    "\\nequiv" : "\u2262",
+    "\\napprox" : "\u2249",
+    "\\nasymp" : "\u226D",
+    "\\nsqsubseteq" : "\u22E2",
+    "\\nsqsupseteq" : "\u22E3",
+    "\\sqsubsetneq" : "\u22E4",
+    "\\sqsupsetneq" : "\u22E5",
+    "\\nlesssim" : "\u2274",
+    "\\ngtrsim" : "\u2275",
+    "\\nlessgtr" : "\u2278",
+    "\\ngtrless" : "\u2279",
+    "\\equalparallel" : "\u22D5",
+    "\\shortmid" : "\u2223",  // '\mid' gives the ordinary bar a keyboard has
+
     // Arrows
     "\\Rightarrow" : "\u21D2",
     "\\Leftarrow" : "\u21D0",
@@ -2854,7 +2959,7 @@ const mathDictionary = {
     "\\Longrightarrow" : "\u27F9",
     "\\Leftrightarrow" : "\u21D4",
     "\\iff" : "\u27FA",
-    "\\mapsto" : "\u27FC",
+    "\\mapsto" : "\u21A6",  // U+27FC, which this gave until now, is '\longmapsto'
     "\\rightleftharpoons" : "\u21CC",
     "\\leftrightharpoons" : "\u21CB",
     "\\rightharpoonup" : "\u21C0",
@@ -2913,6 +3018,9 @@ const mathDictionary = {
     "\\tildebelowarrow" : "\u2974",
     "\\equalabovearrow" : "\u2971",
 
+    // '\mapsto' gave this one until now, which is the long arrow LaTeX calls '\longmapsto'
+    "\\longmapsto" : "\u27FC",
+
     // Hebrew alphabet
     "\\aleph" : "\u2135",
     "\\beth" : "\u2136",
@@ -2970,6 +3078,12 @@ const mathDictionary = {
     "\\check" : caron,
     "\\breve" : breve,
     "\\bar" : bar,
+
+    // The dots above a letter that stand for a third and a fourth derivative, and the
+    // arrow over a vector written leftwards
+    "\\dddot" : dddot,
+    "\\ddddot" : ddddot,
+    "\\overleftarrow" : overleftarrow,
 
     // Chess
     "\\wking" : "\u2654",
@@ -3219,6 +3333,124 @@ const mathDictionary = {
     "\\femalefemale" : "\u26A2",
     "\\femalemale" : "\u26A4",
     "\\" : "\\",
+    // Shapes, and the symbols LaTeX counts as ordinary ones
+    "\\triangle" : "\u25B3",
+    "\\bigtriangleup" : "\u25B3",
+    "\\bigtriangledown" : "\u25BD",
+    "\\vartriangle" : "\u25B5",
+    "\\triangledown" : "\u25BF",
+    "\\blacktriangle" : "\u25B4",
+    "\\blacktriangledown" : "\u25BE",
+    "\\blacktriangleleft" : "\u25C0",
+    "\\blacktriangleright" : "\u25B6",
+    "\\bigcirc" : "\u25EF",
+    "\\lozenge" : "\u25CA",
+    "\\blacklozenge" : "\u29EB",
+    "\\Diamond" : "\u25C7",
+    "\\bigstar" : "\u2605",
+    "\\checkmark" : "\u2713",
+    "\\maltese" : "\u2720",
+    "\\circledS" : "\u24C8",
+    "\\complement" : "\u2201",
+    "\\diagup" : "\u2571",
+    "\\diagdown" : "\u2572",
+    "\\Finv" : "\u2132",
+    "\\Game" : "\u2141",
+    "\\eth" : "\u00F0",
+    "\\digamma" : "\u03DD",
+    "\\backprime" : "\u2035",
+    "\\ulcorner" : "\u231C",
+    "\\urcorner" : "\u231D",
+    "\\llcorner" : "\u231E",
+    "\\lrcorner" : "\u231F",
+    "\\Re" : "\u211C",  // MatTalX already had '\im' for the other one
+
+    // Delimiters, and the braces and parentheses LaTeX draws over or under a run of
+    // symbols. Unicode has no combining form of those, so each one is a symbol of its
+    // own rather than something that can be put above a letter
+    "\\vert" : "|",
+    "\\Vert" : "\u2016",
+    "\\|" : "\u2016",
+    "\\lbrace" : "{",
+    "\\rbrace" : "}",
+    "\\lgroup" : "\u27EE",
+    "\\rgroup" : "\u27EF",
+    "\\lmoustache" : "\u23B0",
+    "\\rmoustache" : "\u23B1",
+    "\\overbrace" : "\u23DE",
+    "\\underbrace" : "\u23DF",
+    "\\overparen" : "\u23DC",
+    "\\underparen" : "\u23DD",
+    "\\overbracket" : "\u23B4",
+    "\\underbracket" : "\u23B5",
+
+    // The name LaTeX gives a symbol MatTalX already writes under another one. Nothing
+    // new comes out of these: they are here so that a text written the LaTeX way
+    // converts, and the name beside each one is where to look for the rest of its family
+    "\\le" : "\u2264",  // '\leq'
+    "\\ge" : "\u2265",  // '\geq'
+    "\\ne" : "\u2260",  // '\neq'
+    "\\gets" : "\u2190",  // '\leftarrow'
+    "\\owns" : "\u220B",  // '\ni'
+    "\\lnot" : "\u00AC",  // '\neg'
+    "\\Im" : "\u2111",  // '\im'
+    "\\hslash" : "\u210F",  // '\hbar'
+    "\\varnothing" : "\u2205",  // '\emptyset'
+    "\\surd" : "\u221A",  // '\sqrt2'
+    "\\smallsetminus" : "\u2216",  // '\setminus'
+    "\\spadesuit" : "\u2660",  // '\bspade'
+    "\\heartsuit" : "\u2661",  // '\wheart'
+    "\\diamondsuit" : "\u2662",  // '\wdiamond'
+    "\\clubsuit" : "\u2663",  // '\bclub'
+    "\\circledast" : "\u229B",  // '\oast'
+    "\\leftthreetimes" : "\u22CB",  // '\lthree'
+    "\\rightthreetimes" : "\u22CC",  // '\rthree'
+    "\\preccurlyeq" : "\u227C",  // '\preceq'
+    "\\succcurlyeq" : "\u227D",  // '\succeq'
+    "\\vartriangleleft" : "\u22B2",  // '\triangleleft'
+    "\\lhd" : "\u22B2",
+    "\\vartriangleright" : "\u22B3",  // '\triangleright'
+    "\\rhd" : "\u22B3",
+    "\\unlhd" : "\u22B4",  // '\trianglelefteq'
+    "\\unrhd" : "\u22B5",  // '\trianglerighteq'
+    "\\shortparallel" : "\u2225",  // '\parallel'
+    "\\nshortmid" : "\u2224",  // '\nmid'
+    "\\nshortparallel" : "\u2226",  // '\nparallel'
+    "\\thicksim" : "\u223C",  // '\sim'
+    "\\thickapprox" : "\u2248",  // '\approx'
+    "\\varpropto" : "\u221D",  // '\propto'
+    "\\restriction" : "\u21BE",  // '\upharpoonright'
+    "\\doublecap" : "\u22D2",  // '\Cap'
+    "\\doublecup" : "\u22D3",  // '\Cup'
+    "\\llless" : "\u22D8",  // '\lll'
+    "\\gggtr" : "\u22D9",  // '\ggg'
+    "\\lvertneqq" : "\u2268",  // '\lneqq'
+    "\\gvertneqq" : "\u2269",  // '\gneqq'
+    "\\nleqq" : "\u2270",  // '\nleq'
+    "\\ngeqq" : "\u2271",  // '\ngeq'
+    "\\nleqslant" : "\u2A87",  // '\lneq'
+    "\\ngeqslant" : "\u2A88",  // '\gneq'
+    "\\npreceq" : "\u22E0",  // '\npreccurlyeq'
+    "\\nsucceq" : "\u22E1",  // '\nsucccurlyeq'
+    "\\smallsmile" : "\u2323",  // '\smile'
+    "\\smallfrown" : "\u2322",  // '\frown'
+    "\\doteqdot" : "\u2251",  // '\Doteq'
+    "\\centerdot" : "\u00B7",  // '\cdot'
+    "\\daleth" : "\u2138",  // '\aleph', '\beth', '\gimel'
+    "\\mathsection" : "\u00A7",  // '\section'
+    "\\mathparagraph" : "\u00B6",  // '\paragraph'
+    "\\mathsterling" : "\u00A3",  // '\pound'
+    "\\mathdollar" : "$",  // '\$'
+    "\\dots" : "\u2026",  // '\ldots'
+    "\\mathellipsis" : "\u2026",
+    "\\iddots" : "\u22F0",  // '\udots'
+    "\\adots" : "\u22F0",
+    "\\Box" : "\u25A1",  // '\square'
+    "\\widehat" : hat,  // '\hat'
+    "\\widetilde" : tilde,  // '\tilde'
+    "\\overrightarrow" : vec,  // '\vec'
+    "\\mathring" : ringAbove,  // the ring '\overset' puts above a letter
+
     // The only space that isn't counted in ordinary ones: U+2009 is narrower than the
     // space "\\:" gives, which is as close to LaTeX's thin space as plain text gets
     "\\," : "\u2009",
@@ -3294,7 +3526,12 @@ const stdGreek = {
     "\\Psi" : "\u{1D6F9}",
     "\\psi" : "\u{1D713}",
     "\\Omega" : "\u2126",
-    "\\omega" : "\u{1D714}"
+    "\\omega" : "\u{1D714}",
+
+    // Not Greek, but they follow the font the same way the letters above do:
+    // the dotless pair of '\imath' and '\jmath', which LaTeX writes italic in math mode
+    "\\imath" : "\u{1D6A4}",
+    "\\jmath" : "\u{1D6A5}"
 };
 
 // Greek letters if the user wants basic UTF-8 characters (nostyle)
@@ -3354,7 +3591,12 @@ const noStyleGreek = {
     "\\Psi" : "\u03A8",
     "\\psi" : "\u03C8",
     "\\Omega" : "\u03A9",
-    "\\omega" : "\u03C9"
+    "\\omega" : "\u03C9",
+
+    // Not Greek, but they follow the font the same way the letters above do:
+    // the dotless pair of '\imath' and '\jmath', upright, like every letter in here
+    "\\imath" : "\u0131",
+    "\\jmath" : "\u0237"
 };
 
 // Names that were once misspelled, kept so a text written with the old one still converts
@@ -5150,7 +5392,14 @@ const symbolSpaced = ["\u003D", "\u003C", "\u003E", "\u21D2", "\u21D0", "\u21CD"
                       "\u2269", "\u2A89", "\u2A8A", "\u22E6", "\u22E7", "\u226A", "\u22D8", "\u226B", "\u22D9", "\u227A", "\u227B", "\u2280",
                       "\u2281", "\u227C", "\u227D", "\u2AB5", "\u2AB6", "\u2AB9", "\u2ABA", "\u22E8", "\u22E9", "\u27C2", "\u2AEB", "\u2226",
                       "\u2AF4", "\u2AF5", "\u224D", "\u2227", "\u2228", "\u27CE", "\u27CF", "\u2971", "\u2972", "\u2974", "\u2250", "\u2A66",
-                      "\u00D7", "\u22CA", "\u22C9", "\u225D", "\u2254", "\u2255", "\u2243", "\u2244"];
+                      "\u00D7", "\u22CA", "\u22C9", "\u225D", "\u2254", "\u2255", "\u2243", "\u2244",
+                      // The AMS relations added beside the ones above: an order, a set relation or
+                      // an equality is an operation between two things, the way '\leq' and '\cong' are
+                      "\u2266", "\u2267", "\u2272", "\u2273", "\u2A85", "\u2A86", "\u2276", "\u2277", "\u22D6", "\u22D7", "\u22DA", "\u22DB",
+                      "\u2A8B", "\u2A8C", "\u2A95", "\u2A96", "\u22DC", "\u22DD", "\u227E", "\u227F", "\u2AB7", "\u2AB8", "\u22DE", "\u22DF",
+                      "\u2AC5", "\u2AC6", "\u228A", "\u228B", "\u2ACB", "\u2ACC", "\u224A", "\u2242", "\u22CD", "\u224E", "\u224F", "\u2251",
+                      "\u2253", "\u2252", "\u2257", "\u2256", "\u2262", "\u2249", "\u226D", "\u22E2", "\u22E3", "\u22E4", "\u22E5", "\u2274",
+                      "\u2275", "\u2278", "\u2279", "\u22D5", "\u21A6"];
 const conditionalSpaces = ["\u002B", "\u2212", "\u00B1", "\u2213", "\u2248", "\u223C", "\u224C", "\u2241"];
 
 const chemSymbolSpaced = ["\u21D2", "\u21D0", "\u21CD", "\u21CF", "\u21CE", "\u2192", "\u27F6", "\u2190", "\u27F5", "\u003C", "\u003E",
@@ -5163,7 +5412,14 @@ const chemSymbolSpaced = ["\u21D2", "\u21D0", "\u21CD", "\u21CF", "\u21CE", "\u2
                           "\u2269", "\u2A89", "\u2A8A", "\u22E6", "\u22E7", "\u226A", "\u22D8", "\u226B", "\u22D9", "\u227A", "\u227B", "\u2280",
                           "\u2281", "\u227C", "\u227D", "\u2AB5", "\u2AB6", "\u2AB9", "\u2ABA", "\u22E8", "\u22E9", "\u27C2", "\u2AEB", "\u2226", 
                           "\u2AF4", "\u2AF5", "\u224D", "\u2227", "\u2228", "\u27CE", "\u27CF", "\u2971", "\u2972", "\u2974", "\u00D7", "\u22CA",
-                          "\u22C9", "\u225D", "\u2254", "\u2255"];
+                          "\u22C9", "\u225D", "\u2254", "\u2255",
+                          // The AMS relations added beside the ones above: an order, a set relation or
+                          // an equality is an operation between two things, the way '\leq' and '\cong' are
+                          "\u2266", "\u2267", "\u2272", "\u2273", "\u2A85", "\u2A86", "\u2276", "\u2277", "\u22D6", "\u22D7", "\u22DA", "\u22DB",
+                          "\u2A8B", "\u2A8C", "\u2A95", "\u2A96", "\u22DC", "\u22DD", "\u227E", "\u227F", "\u2AB7", "\u2AB8", "\u22DE", "\u22DF",
+                          "\u2AC5", "\u2AC6", "\u228A", "\u228B", "\u2ACB", "\u2ACC", "\u224A", "\u2242", "\u22CD", "\u224E", "\u224F", "\u2251",
+                          "\u2253", "\u2252", "\u2257", "\u2256", "\u2262", "\u2249", "\u226D", "\u22E2", "\u22E3", "\u22E4", "\u22E5", "\u2274",
+                          "\u2275", "\u2278", "\u2279", "\u22D5", "\u21A6"];
 const chemConditionalSpaces = ["\u002B", "\u00B1", "\u2213", "\u2248", "\u223C", "\u224C", "\u2241"];
 
 // noSpaceSymbols is a list of all the symbols (subscript and combined symbol, without spaces) that delay a space to be added.
