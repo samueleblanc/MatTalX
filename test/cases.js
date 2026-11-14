@@ -451,6 +451,14 @@ export const cases = [
     { in: "$\\Theta + 1$",
       out: "\u{1D6E9} + 1 " },
 
+    // Every capital has a '\var' twin, not only the eleven LaTeX gives a name to
+    { in: "$\\varAlpha \\varChi \\varRho$",
+      out: "\u{1D6E2}\u{1D6F8}\u{1D6F2} ",
+      settings: {mathFont: false} },
+    // Bolding a capital gives the same kind of bold for all twenty-four of them
+    { in: "$\\mathbf{\\Alpha} \\mathbf{\\Delta}$",
+      out: "\u{1D756}\u{1D759} ",
+      settings: {mathFont: false} },
     // --- commands built by the user ---
     { in: "$x \\in \\RR$",
       out: "𝑥 ∈ ℝ ",
