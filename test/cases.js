@@ -459,6 +459,12 @@ export const cases = [
     { in: "$\\mathbf{\\Alpha} \\mathbf{\\Delta}$",
       out: "\u{1D756}\u{1D759} ",
       settings: {mathFont: false} },
+    // A bolded letter is still a letter, so a '+' beside it is still spaced out
+    { in: "$\\mathbf{\\Theta} + 1$",
+      out: "\u{1D723} + 1 " },
+    { in: "$\\mathbf{\\sigma} + 1$",
+      out: "\u{1D748} + 1 " },
+
     // --- commands built by the user ---
     { in: "$x \\in \\RR$",
       out: "𝑥 ∈ ℝ ",

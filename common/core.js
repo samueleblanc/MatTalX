@@ -96,6 +96,7 @@ const characters = "AÀÂBCÇDEÉÈËÊFGHIJKLMNOÔÖPQRSTUÙÛVWXYZaàâbcçde�
                    "𝚤𝚥ıȷ" +  // The dotless pair, in both fonts
                    "𝛩𝛯𝛷𝛺" +  // The four capitals the math font had no form of until now
                    "𝝙𝝚𝝝𝝣𝝫" +  // The sans-serif bold capitals the row above it was missing
+                   "𝜣𝜩𝜱𝜴𝝈" +  // The bold italic letters '\mathbf' gives that those rows were missing too
                    ")]}⦆⟧⦄";  // Only right parentheses, since the algorithm to adjust spaces only looks at the previous symbol
 
 /** Functions (as const) **/
