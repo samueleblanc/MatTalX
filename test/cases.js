@@ -419,6 +419,38 @@ export const cases = [
       out: "\u0131 ",
       settings: {mathFont: false} },
 
+
+    // --- the capital Greek letters, and the '\var' family that is always the math font ---
+    // With the math font on, every capital is the italic one, the way most already were
+    { in: "$\\Theta$",
+      out: "\u{1D6E9} " },
+    { in: "$\\Delta \\Xi \\Phi$",
+      out: "\u{1D6E5}\u{1D6EF}\u{1D6F7} " },
+    // '\Omega' used to give U+2126, the Ohm sign, which looks the same and is not the letter
+    { in: "$\\Omega$",
+      out: "\u{1D6FA} " },
+    // With it off, every capital is the plain upright one
+    { in: "$\\Theta$",
+      out: "\u0398 ",
+      settings: {mathFont: false} },
+    { in: "$\\Omega$",
+      out: "\u03A9 ",
+      settings: {mathFont: false} },
+    // '\var' is the italic one whatever the setting says, which is what it is for:
+    // the math font off, and a letter or two with it on anyway
+    { in: "$\\varTheta \\varOmega$",
+      out: "\u{1D6E9}\u{1D6FA} ",
+      settings: {mathFont: false} },
+    { in: "$\\varGamma \\varDelta \\varLambda \\varXi \\varPi \\varSigma \\varUpsilon \\varPhi \\varPsi$",
+      out: "\u{1D6E4}\u{1D6E5}\u{1D6EC}\u{1D6EF}\u{1D6F1}\u{1D6F4}\u{1D6F6}\u{1D6F7}\u{1D6F9} " },
+    // A capital is still a letter: a bold one, a superscript one, and one a '+' is spaced from
+    { in: "$\\mathbf{\\Theta}$",
+      out: "\u{1D723} " },
+    { in: "$x^{\\Delta}$",
+      out: "\u{1D465}\u141E " },
+    { in: "$\\Theta + 1$",
+      out: "\u{1D6E9} + 1 " },
+
     // --- commands built by the user ---
     { in: "$x \\in \\RR$",
       out: "𝑥 ∈ ℝ ",
