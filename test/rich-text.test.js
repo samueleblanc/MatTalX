@@ -25,6 +25,7 @@ import { buildInputs } from "./snapshot-cases.js";
 
 const plain = {mathMode: false, mathFont: true, adjustSpaces: true, customCommands: []};
 const everything = {...plain, mathMode: true};
+const joined = {...plain, adjustFormatting: true};   // 'Adjust formatting' on
 
 // A tree, built by hand. 'display' is what the stylesheet would have said
 function text(value) {
@@ -89,8 +90,11 @@ function inThePage(root, selection = null, {takesInsertText = true} = {}) {
         },
         createElement: (tagName) => element(tagName.toUpperCase(), "inline", []),
         execCommand(name, _, written) {
-            // What the browser does with insertText over the selection, less the tidying
-            // up: a newline stays a character here, and an emptied element stays put
+            // What the browser does with insertText over the selection, less some of the
+            // tidying up: a newline stays a character here, and an emptied element that
+            // holds text stays put. A <br> caught between the two ends does go, which is
+            // what a browser does with one: writing over a selection takes away what the
+            // selection held, elements included
             if ((name !== "insertText") || (!takesInsertText)) {
                 return false;
             };
@@ -99,9 +103,16 @@ function inThePage(root, selection = null, {takesInsertText = true} = {}) {
                 range.node.nodeValue = range.node.nodeValue.slice(0, range.at) + written +
                                        range.node.nodeValue.slice(range.endAt);
             } else {
-                const all = walk(root, []).filter((node) => node.nodeType === 3);
-                for (let i = all.indexOf(range.node) + 1; i < all.indexOf(range.endNode); i += 1) {
-                    all[i].nodeValue = "";
+                const all = walk(root, []);
+                const from = all.indexOf(range.node);
+                const to = all.indexOf(range.endNode);
+                for (const node of all.slice(from + 1, to)) {
+                    if (node.nodeType === 3) {
+                        node.nodeValue = "";
+                    } else if (node.tagName === "BR") {
+                        const siblings = node.parentElement.childNodes;
+                        siblings.splice(siblings.indexOf(node), 1);
+                    };
                 };
                 range.endNode.nodeValue = range.endNode.nodeValue.slice(range.endAt);
                 range.node.nodeValue = range.node.nodeValue.slice(0, range.at) + written;
@@ -357,6 +368,53 @@ test("a cursor inside the maths goes after what it became", () => {
     writePieces(target.pieces, convertPieces(target.pieces, plain).edits);
     assert.equal(typed.nodeValue, "here: 𝛼 done");
     assert.equal(typed.nodeValue.slice(0, cursor.placed.at), "here: 𝛼");
+});
+
+test("a <br> is a soft break, a new block is a paragraph", () => {
+    const root = element("DIV", "block", [
+        element("P", "block", [text("line one"), element("BR", "inline", []), text("line two")]),
+        element("P", "block", [text("para two")])
+    ]);
+    inThePage(root);
+    const pieces = readTarget().pieces;
+    assert.deepEqual(pieces.map((piece) => piece.apart), [false, true, true]);
+    assert.deepEqual(pieces.map((piece) => piece.soft), [false, true, false]);
+});
+
+test("with 'Adjust formatting' on, the two sides of a soft break are read together", () => {
+    const pieces = [{text: "$\\alpha", apart: false, soft: false},
+                    {text: "x$", apart: true, soft: true}];
+    // Off, the break keeps them apart, and neither half is maths on its own
+    assert.deepEqual(chunkPieces(pieces, plain), [[0], [1]]);
+    assert.deepEqual(chunkPieces(pieces, joined), [[0, 1]]);
+    // A paragraph is never joined: writing across one would merge the elements themselves
+    const paragraphs = [{text: "one", apart: false, soft: false},
+                        {text: "two", apart: true, soft: false}];
+    assert.deepEqual(chunkPieces(paragraphs, joined), [[0], [1]]);
+});
+
+test("with 'Adjust formatting' on, a soft break between two lines is written over", () => {
+    const root = element("DIV", "block", [element("P", "block", [
+        text("the limit is $\\alpha$"), element("BR", "inline", []), text("as $x$ grows")
+    ])]);
+    inThePage(root);
+    const target = readTarget();
+    const done = convertPieces(target.pieces, joined);
+    assert.equal(writePieces(target.pieces, done.edits), "page");
+    // The break is gone, and a space stands where it was
+    assert.equal(shownAs(root), "<DIV><P>the limit is \u{1D6FC} as \u{1D465} grows</P></DIV>");
+});
+
+test("with 'Adjust formatting' off, the same soft break is left standing", () => {
+    const root = element("DIV", "block", [element("P", "block", [
+        text("the limit is $\\alpha$"), element("BR", "inline", []), text("as $x$ grows")
+    ])]);
+    inThePage(root);
+    const target = readTarget();
+    const done = convertPieces(target.pieces, plain);
+    assert.equal(writePieces(target.pieces, done.edits), "page");
+    assert.equal(shownAs(root),
+        "<DIV><P>the limit is \u{1D6FC}<BR></BR>as \u{1D465} grows</P></DIV>");
 });
 
 test("a display equation goes on a line of its own", () => {

@@ -89,6 +89,30 @@ export function joinPieces(pieces) {
     return {text: parts.join(""), starts: starts};
 };
 
+function chunkSpans(pieces, chunk) {
+    // Where each piece of a chunk falls in the chunk's own text. A chunk that reaches
+    // across a soft break holds the break as a newline, the way the page reads it, so the
+    // conversion is given the two lines as one text and can answer for the break itself
+    const spans = [];
+    let at = 0;
+    for (let n=0; n<chunk.length; n+=1) {
+        const piece = pieces[chunk[n]];
+        const breaks = (n > 0) && (Boolean(piece.apart));
+        if (breaks) {
+            at += 1;
+        };
+        spans.push({i: chunk[n], breaks: breaks, start: at, end: at + piece.text.length});
+        at += piece.text.length;
+    };
+    return spans;
+};
+
+function chunkText(pieces, chunk) {
+    // The text of a chunk, with a newline wherever it reaches across a break
+    return chunkSpans(pieces, chunk).map(
+        (span) => ((span.breaks) ? "\n" : "") + pieces[span.i].text).join("");
+};
+
 export function chunkPieces(pieces, settings) {
     // Groups the pieces that cannot be read apart, and leaves the rest alone.
 
@@ -112,8 +136,14 @@ export function chunkPieces(pieces, settings) {
     const chunks = [];
     for (let i=0; i<pieces.length; i+=1) {
         const boundary = joined.starts[i];
-        const together = (i > 0) && (!pieces[i].apart) &&
-                         ((insideMaths(boundary)) || (!atASpace(boundary)));
+        // A soft break is read as a single newline, and with 'Adjust formatting' on that
+        // is a space between the lines rather than a break: the pieces on either side are
+        // read together so that the conversion can say so, and the break is written over
+        const softJoin = (i > 0) && (settings.adjustFormatting) && (pieces[i].soft);
+        const together = (i > 0) &&
+                         ((softJoin) ||
+                          ((!pieces[i].apart) &&
+                           ((insideMaths(boundary)) || (!atASpace(boundary)))));
         if (together) {
             chunks[chunks.length-1].push(i);
         } else {
@@ -133,14 +163,16 @@ export function convertPieces(pieces, settings) {
     const converted = pieces.map((piece) => ({text: piece.text, apart: piece.apart}));
     const edits = [];
     for (const chunk of chunks) {
-        const before = chunk.map((i) => pieces[i].text).join("");
+        const before = chunkText(pieces, chunk);
         // The space is only there to let the parser finish the last command
         const result = convert(before + " ", settings);
         const after = (result.text.endsWith(" ")) ? result.text.slice(0, -1) : result.text;
         if (after === before) {
             continue;
         };
-        const runs = keptInsideNodes(pieces, chunk, changedRuns(before, after), before, after);
+        const runs = reachPastBreaks(pieces, chunk,
+                         keptInsideNodes(pieces, chunk, changedRuns(before, after), before, after),
+                         before);
         for (const run of runs) {
             edits.push({
                 start: placeIn(pieces, chunk, run.from, false),
@@ -151,6 +183,7 @@ export function convertPieces(pieces, settings) {
         converted[chunk[0]].text = after;
         for (let i=1; i<chunk.length; i+=1) {
             converted[chunk[i]].text = "";
+            converted[chunk[i]].apart = false;   // its break is part of 'after' now
         };
     };
     return (edits.length > 0) ? {edits: edits, flat: joinPieces(converted).text} : null;
@@ -263,18 +296,41 @@ export function changedRuns(before, after) {
     return runs;
 };
 
+function reachPastBreaks(pieces, chunk, runs, before) {
+    // A break stands between two text nodes and is made of no characters at all, so the
+    // only range that can take one away is one that starts inside the node in front of it
+    // and ends inside the node behind it. A run that stops short at either end is given
+    // one more character there, so that what is written over covers the break as well
+    const breaks = chunkSpans(pieces, chunk)
+        .filter((span) => span.breaks).map((span) => span.start - 1);
+    return runs.map((run) => {
+        let from = run.from;
+        let to = run.to;
+        let text = run.text;
+        for (const at of breaks) {
+            if ((from > at) || (to < at + 1)) {
+                continue;   // This run doesn't reach the break
+            };
+            while ((from > at - 1) && (from > 0)) {
+                from -= 1;
+                text = before[from] + text;
+            };
+            while ((to < at + 2) && (to < before.length)) {
+                text = text + before[to];
+                to += 1;
+            };
+        };
+        return {from: from, to: to, text: text};
+    });
+};
+
 function keptInsideNodes(pieces, chunk, runs, before, after) {
     // Text written over a range that starts where a text node starts, and that holds a
     // space, is put before the element that node belongs to rather than inside it: the
     // bold half of an expression ends up beside the bold rather than in it. Replacing the
     // whole of a node is not caught by that, so when a run begins where a node begins and
     // does not reach its end, the chunk is written as one piece, the way it used to be
-    let at = 0;
-    const spans = [];
-    for (const i of chunk) {
-        spans.push({start: at, end: at + pieces[i].text.length});
-        at += pieces[i].text.length;
-    };
+    const spans = chunkSpans(pieces, chunk);
     const startsANode = (run) => spans.some(
         (span) => (run.from === span.start) && (run.to !== span.end));
     if (!runs.some(startsANode)) {
@@ -289,19 +345,28 @@ function placeIn(pieces, chunk, offset, closing) {
     // A boundary between two pieces belongs to the earlier one when it closes an edit and
     // to the later one when it opens one, so an edit never reaches into a node it changes
     // nothing in
-    let counted = 0;
-    for (const i of chunk) {
-        const length = pieces[i].text.length;
-        const here = (closing) ? ((offset > counted) && (offset <= counted + length)) :
-                                 ((offset >= counted) && (offset < counted + length));
-        if (here) {
-            return {index: pieces[i].index, at: pieces[i].from + (offset - counted)};
+    const spans = chunkSpans(pieces, chunk);
+    for (let n=0; n<spans.length; n+=1) {
+        const span = spans[n];
+        const piece = pieces[span.i];
+        // The newline a break stands for belongs to no piece. Opening on one, the range
+        // has to start before the break, which is the end of the piece in front of it
+        if ((span.breaks) && (offset === span.start - 1) && (!closing)) {
+            const ahead = pieces[spans[n-1].i];
+            return {index: ahead.index, at: ahead.to};
         };
-        counted += length;
+        if ((span.breaks) && (offset === span.start) && (closing)) {
+            return {index: piece.index, at: piece.from};
+        };
+        const here = (closing) ? ((offset > span.start) && (offset <= span.end)) :
+                                 ((offset >= span.start) && (offset < span.end));
+        if (here) {
+            return {index: piece.index, at: piece.from + (offset - span.start)};
+        };
     };
     // The very edges: opening at the end of the chunk, or closing at its start
-    const i = (closing) ? chunk[0] : chunk[chunk.length-1];
-    return {index: pieces[i].index, at: (closing) ? pieces[i].from : pieces[i].to};
+    const piece = pieces[(closing) ? chunk[0] : chunk[chunk.length-1]];
+    return {index: piece.index, at: (closing) ? piece.from : piece.to};
 };
 
 export function resultMessage(written) {
@@ -401,7 +466,11 @@ export function readTarget() {
                 from: from,
                 to: to,
                 text: node.nodeValue.slice(from, to),
-                apart: (pieces.length > 0) && ((broke) || (mine !== block))
+                apart: (pieces.length > 0) && ((broke) || (mine !== block)),
+                // A <br> inside a block is a soft break, which is what a single newline
+                // is in a plain text box. A new block is a paragraph, and two paragraphs
+                // are never joined: the browser would merge the elements themselves
+                soft: (pieces.length > 0) && (broke) && (mine === block)
             });
             block = mine;
             broke = false;
