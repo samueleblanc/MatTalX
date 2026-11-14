@@ -30,6 +30,12 @@ const errSymbol = "\u{1D41E}\u0353\u{1D42B}\u0353\u{1D42B}";  // bold "err" with
 // can produce, so the output shows the command (or the character) rather than errSymbol
 // The marks are removed by convert(), just before the text is given back to the interface
 const failureMark = "\uE000";  // Private use area
+
+// A line break MatTalX wrote itself, as against one the user typed. '\\', '\[', '\]',
+// '\vskip' and the matrices all break a line on purpose, and the spaces around a break of
+// theirs belong to the break rather than to either line. Kept apart from '\u000A' until
+// the text is finished, because the two are not the same thing
+const lineBreak = "\uE001";  // Private use area, like the mark above
 const failureCode = failureMark.charCodeAt(0);
 
 // Says if a value is a piece of text that couldn't be converted
@@ -2289,7 +2295,7 @@ const vskip = (arg, initialCommand) => {
         skips.push(mistakes(initialCommand + "{" + num + "}", undefined, "Argument must be a number", initialCommand + "{" + num + "}"));
     } else {
         for (let i=0; i<parseInt(num); i++) {
-            skips.push("\u000A");
+            skips.push(lineBreak);
         };
     };
     return skips.concat(extraArgs(arg.slice(1), initialCommand));
@@ -3066,19 +3072,19 @@ const mathDictionary = {
     // Matrix
     "\\matrix" : matrix,
     "\\id1" : "["+spacesChar.add+"1"+spacesChar.add+"]",
-    "\\id2" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u23A4 \u000A \u23A3"+
+    "\\id2" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u23A4"+lineBreak+"\u23A3"+
               spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"\u23A6",
-    "\\id3" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u23A4 \u000A \u23A2"+
-              spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u23A5 \u000A \u23A3"+
+    "\\id3" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u23A4"+lineBreak+"\u23A2"+
+              spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u23A5"+lineBreak+"\u23A3"+
               spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"\u23A6",
-    "\\id4" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u23A4 \u000A \u23A2"+
-              spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u23A5 \u000A \u23A2"+spacesChar.add+
-              "0"+spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u23A5 \u000A \u23A3"+spacesChar.add+"0"+spacesChar.add+
+    "\\id4" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u23A4"+lineBreak+"\u23A2"+
+              spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u23A5"+lineBreak+"\u23A2"+spacesChar.add+
+              "0"+spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u23A5"+lineBreak+"\u23A3"+spacesChar.add+"0"+spacesChar.add+
               "0"+spacesChar.add+"0"+spacesChar.add+"1"+spacesChar.add+"\u23A6",
-    "\\idn" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u22EF"+spacesChar.add+"0"+spacesChar.add+"\u23A4 \u000A \u23A2"+spacesChar.add+
-              "0"+spacesChar.add+"1"+spacesChar.add+"\u22EF"+spacesChar.add+"0"+spacesChar.add+"\u23A5 \u000A \u23A2"+spacesChar.add+"\u22EE"+
+    "\\idn" : "\u23A1"+spacesChar.add+"1"+spacesChar.add+"0"+spacesChar.add+"\u22EF"+spacesChar.add+"0"+spacesChar.add+"\u23A4"+lineBreak+"\u23A2"+spacesChar.add+
+              "0"+spacesChar.add+"1"+spacesChar.add+"\u22EF"+spacesChar.add+"0"+spacesChar.add+"\u23A5"+lineBreak+"\u23A2"+spacesChar.add+"\u22EE"+
               spacesChar.add+"\u22EE"+spacesChar.add+"\u22F1"+spacesChar.add+"\u22EE"+spacesChar.add+
-              "\u23A5 \u000A \u23A3"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u22EF"+spacesChar.add+"1"+spacesChar.add+"\u23A6",
+              "\u23A5"+lineBreak+"\u23A3"+spacesChar.add+"0"+spacesChar.add+"0"+spacesChar.add+"\u22EF"+spacesChar.add+"1"+spacesChar.add+"\u23A6",
     // To build your own
     "\\mlceil" : "\u23A1",
     "\\mrceil" : "\u23A4",
@@ -3224,9 +3230,9 @@ const mathDictionary = {
     // The dots in a Lewis structure: written beside a letter, not over it
     "\\mdot" : "\u2E31",
     "\\mddot" : "\u003A",
-    "\\\\" : "\u000A",
-    "\\linebreak" : "\u000A",
-    "\\newline" : "\u000A",
+    "\\\\" : lineBreak,
+    "\\linebreak" : lineBreak,
+    "\\newline" : lineBreak,
     "\\tab" : "\u0009"
 };
 
@@ -3376,9 +3382,9 @@ const textCommands = {
     "\\$" : "$",
     "\\backslash" : "\\",
     "\\textbackslash" : "\\",
-    "\\\\" : "\u000A",
-    "\\linebreak" : "\u000A",
-    "\\newline" : "\u000A",
+    "\\\\" : lineBreak,
+    "\\linebreak" : lineBreak,
+    "\\newline" : lineBreak,
     "\\tab" : "\u0009",
     // Unlike "\\:" and "\\;", a thin space is one LaTeX also takes outside math mode,
     // where it is what separates a number from its unit, or a thousand from the next
@@ -4717,7 +4723,7 @@ function tokensToText(tokens, dictMM, dictOut, adjustSpacing, callSpaceCommand=t
     } else if (argDepth < 0) {
         mistakes("Unbalanced curly brackets ('{', '}')", undefined, "Too many '}'");
     };
-    return (callSpaceCommand) ? spaceCommand(outText) : outText;
+    return (callSpaceCommand) ? spaceCommand(trimLineBreaks(outText)) : outText;
 };
 
 
@@ -5013,6 +5019,9 @@ function matrix(text, initialCommand) {
     matrixText = matrixCols(matrixText);  // Adjusts columns width
     matrixText = matrixText.replace(/,/g, spacesChar.add);  // Add spaces between characters
     matrixText += "\u000A";
+    // Built with ordinary newlines, which matrixCols counts positions in, so they only
+    // become breaks of MatTalX's own once there is nothing left to count
+    matrixText = matrixText.replace(/\u000A/g, lineBreak);
     if ((cpt % 2 != 0) || (cpt == 0)) {
         matrixText = failure(initialCommand + "{" + text + "}");
         mistakes('Wrong arguments given" \r\n  Example: "\\matrix{[a,b,c][d,e,f][1,2,3]}', undefined);
@@ -5072,21 +5081,36 @@ function matrixCols(matrix) {
 
 /** Automatic spacing **/
 
-export function spaceCommand(text) {
-    // Add spaces ("\:" command)
-    // Internally, spaces that are kept even if 'Adjust spaces' is on are represented as \u2710
-    // this function changes them back to spaces
-    let sp = new RegExp(spacesChar.add, "g");
-    let sr = new RegExp(spacesChar.remove, "g");
-    let srr = new RegExp(spacesChar.remove+" ", "g");
-    let srl = new RegExp(" "+spacesChar.remove, "g");
-    text = text.replace(sp, " ")
+const anySpace = "[ " + spacesChar.add + "]";
+// What can sit beside a break without being part of the line: the marks, and any space
+// other than an ordinary one, since a space of its own kind is one somebody asked for
+// ('\,' writes a thin space, '\quad' a run of ordinary ones through the mark above)
+const breakFiller = "[\\p{Zs}" + spacesChar.add + spacesChar.remove + "]*";
+const removeAfter = new RegExp(spacesChar.remove + anySpace, "g");
+const removeBefore = new RegExp(anySpace + spacesChar.remove, "g");
+const removeAlone = new RegExp(spacesChar.remove, "g");
+const writeSpace = new RegExp(spacesChar.add, "g");
+const writeBreak = new RegExp(lineBreak, "g");
+const aroundBreaks = new RegExp(breakFiller + "(?:" + lineBreak + breakFiller + ")+", "gu");
 
-    // Also, it removes a space around the command \! (and the command itself)
-            .replace(srr, "")
-            .replace(srl, "")
-            .replace(sr, "");
-    return text;
+function removeSpaces(text) {
+    // The "\!" command, which takes a space beside it away along with itself. A space the
+    // user asked for counts as one: "\:\!" is a space asked for and then taken back
+    return text.replace(removeAfter, "").replace(removeBefore, "").replace(removeAlone, "");
+};
+
+function trimLineBreaks(text) {
+    // A line MatTalX breaks starts clean, the way it does in LaTeX: the ordinary spaces on
+    // either side of the break belong to the break, not to the lines. A space somebody
+    // asked for stays, which is why this reads the marks and not the text they become
+    return text.replace(aroundBreaks, (run) => run.replace(/ /g, ""));
+};
+
+export function spaceCommand(text) {
+    // Writes out the marks MatTalX works with internally: "\u2710" for a space that is kept
+    // whatever the settings say, "\u270E" for the one "\!" takes away, and lineBreak for a
+    // line MatTalX broke itself
+    return removeSpaces(text).replace(writeSpace, " ").replace(writeBreak, "\u000A");
 };
 
 // What the spacing rules put a space around: the symbols that are read as an operation
@@ -5208,9 +5232,9 @@ function adjustSpacesCommon(input, symbolSpaced, conditionalSpaces) {
                 };
             };
         };
-        return spaceCommand(output);
+        return removeSpaces(output);
     } else {
-        return spaceCommand(stripFailures(input));
+        return removeSpaces(stripFailures(input));
     };
 };
 

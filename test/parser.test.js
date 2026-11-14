@@ -55,6 +55,17 @@ test("a spacing command inside a fraction is kept, and never reported", () => {
     };
 });
 
+test("a break of MatTalX's own is trimmed without disturbing the marks around it", () => {
+    // The three things the trim has to leave alone. It reads the marks rather than the
+    // text they become, so a space somebody asked for survives a break on either side of
+    // the "$", and "\\!" still takes away a space that "\\:" asked for
+    assert.equal(convert("$a\\\\\\hspace{2}b$ ", {mathMode: false}).text, "\u{1D44E}\u000A  \u{1D44F} ");
+    assert.equal(convert("a\\\\\\hspace{2}b ", {mathMode: false}).text, "a\u000A  b ");
+    assert.equal(convert("$a\\:\\!b$ ", {mathMode: false}).text, "\u{1D44E}\u{1D44F} ");
+    // "{b}" is "\\!b\\!", which must not reach out past the "$" and eat the word gap
+    assert.equal(convert("$a {b}$ x ", {mathMode: false}).text, "\u{1D44E}\u{1D44F} x ");
+});
+
 test("a conversion does not keep the errors of the previous one", () => {
     convert("$\\notacommand$ ", {mathMode: false});
     assert.equal(convert("$\\alpha$ ", {mathMode: false}).errors, "");

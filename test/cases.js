@@ -119,6 +119,39 @@ export const cases = [
       out: "(𝑎   𝑏)/𝑐 " },
     { in: "$\\frac{a}{b\\:c}$",
       out: "𝑎/(𝑏 𝑐) " },
+    // --- spaces around a line break MatTalX wrote ---
+    // a break takes the ordinary spaces on both sides of it with it
+    { in: "a \\\\ b",
+      out: "a\u000Ab " },
+    { in: "a \\\\   b",
+      out: "a\u000Ab " },
+    { in: "a\\\\b",
+      out: "a\u000Ab " },
+    // but not the ones somebody asked for
+    { in: "a \\\\ \\hspace{2} b",
+      out: "a\u000A  b " },
+    // a thin space is one of those, although it is written as itself
+    { in: "a \\\\ \\, b",
+      out: "a\u000A b " },
+    { in: "a \\vskip{2} b",
+      out: "a\u000A\u000Ab " },
+    { in: "a \\newline b",
+      out: "a\u000Ab " },
+    // '\\]' ends a line, so the sentence after it starts at the margin
+    { in: "This is an integral \\[\\int f(x)dx.\\] It converges.",
+      out: "This is an integral\u000A∫𝑓(𝑥)𝑑𝑥.\u000AIt converges. " },
+    { in: "This is an integral \\[\\int f(x)dx.\\] \\hspace{2} It converges.",
+      out: "This is an integral\u000A∫𝑓(𝑥)𝑑𝑥.\u000A  It converges. " },
+    { in: "$a \\\\ \\hspace{2} b$",
+      out: "𝑎\u000A  𝑏 " },
+    { in: "$a \\\\ \\: b$",
+      out: "𝑎\u000A 𝑏 " },
+    { in: "$a \\\\ b$",
+      out: "𝑎\u000A𝑏 " },
+    // the rows of a matrix line up, rather than every one after the first being indented
+    { in: "$\\id2$",
+      out: "⎡ 1 0 ⎤\u000A⎣ 0 1 ⎦ ",
+      settings: {adjustSpaces: false} },
     // --- math mode delimiters ---
     { in: "Let \\(f(x) = x^2\\) be a function",
       out: "Let 𝑓(𝑥) = 𝑥² be a function " },
@@ -133,7 +166,7 @@ export const cases = [
     { in: "\\(x^2",
       out: "𝑥²" },
     { in: "\\[x^2\\]",
-      out: "\u000A𝑥²\u000A " },                  // '\\[' still skips a line, '\\(' doesn't
+      out: "\u000A𝑥²\u000A" },                  // '\\[' still skips a line, '\\(' doesn't
 
     // --- text that can't be converted is shown as it was written ---
     { in: "Here is a command: $\\oingt$",

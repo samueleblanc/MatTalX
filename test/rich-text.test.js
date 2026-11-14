@@ -368,7 +368,7 @@ test("a display equation goes on a line of its own", () => {
     inThePage(root, null, {takesInsertText: false});
     const target = readTarget();
     assert.equal(writePieces(target.pieces, convertPieces(target.pieces, plain).edits), "page");
-    assert.equal(shownAs(root), "<DIV><P>so <BR></BR>𝑥²<BR></BR> then</P></DIV>");
+    assert.equal(shownAs(root), "<DIV><P>so<BR></BR>𝑥²<BR></BR>then</P></DIV>");
     // Writing into the nodes tells the editor nothing, so it is told by hand here
     assert.equal(root.dispatched.length, 1);
     assert.equal(root.dispatched[0].type, "input");
@@ -382,7 +382,7 @@ test("the cursor is found again by counting, after the browser has rearranged th
     inThePage(root, cursor);
     const target = readTarget();
     writePieces(target.pieces, convertPieces(target.pieces, plain).edits);
-    assert.equal(typed.nodeValue, "so \n𝑥²\n then");
+    assert.equal(typed.nodeValue, "so\n𝑥²\nthen");
     assert.equal(cursor.placed.node, typed);
     assert.equal(cursor.placed.at, typed.nodeValue.length);
 });
