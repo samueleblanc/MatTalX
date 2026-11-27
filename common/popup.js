@@ -50,9 +50,14 @@ import {
     saveSettings,
     conversionSettings,
     installReason,
+    updatedFrom,
+    notesSeen,
+    rememberNotesSeen,
     forgetInstallReason,
     isShortcut
 } from "./settings.js";
+
+import { updateText } from "./release-notes.js";
 
 /// GLOBALS ///
 
@@ -196,6 +201,9 @@ let settingsInPlace = false;
 // done with it. The message is not stored anywhere: it is put back on every load until it
 // has been read, so a popup the phone reloads or closes early does not swallow it
 let welcomeStanding = false;
+// The version the standing message is about, which is what is written down as read once
+// it has been. popup-specific.js sets both, since the manifest is the browser's to give
+let welcomeVersion = null;
 
 // True once the popup has actually been on screen. A document that is built and taken
 // away again without ever being shown has shown nobody the welcome message, so it is not
@@ -366,6 +374,11 @@ function messageRead() {
     };
     welcomeStanding = false;
     forgetInstallReason();
+    if (welcomeVersion) {
+        // Where the next message starts from, so nothing is shown twice and nothing is
+        // skipped either, however many versions go by before this popup is opened again
+        rememberNotesSeen(welcomeVersion);
+    };
 };
 
 function settingChanged() {

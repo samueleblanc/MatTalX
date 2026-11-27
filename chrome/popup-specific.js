@@ -78,14 +78,19 @@ window.addEventListener("DOMContentLoaded", () => {
     // The welcome message writes in the same two boxes, so it comes after, rather than
     // racing it
     const manifest = chrome.runtime.getManifest();
-    applyStoredSettings().then(installReason).then((reason) => {
+    applyStoredSettings().then(installReason).then(async (reason) => {
         if (reason === "install") {
             firstMessage(manifest.version);
         } else if (reason === "update") {
-            updateMessage(manifest.version);
+            // Where the notes start from: the newest version the user has read about, or
+            // the one the update came from when they have read none yet. The two reads go
+            // out together, since neither waits on the other
+            const [seen, from] = await Promise.all([notesSeen(), updatedFrom()]);
+            updateMessage(manifest.version, seen || from);
         } else {
             return;
         };
+        welcomeVersion = manifest.version;
         // The message is not stored anywhere. It is put back every time the popup opens
         // until it has been read -- converted, cleared, typed over or closed -- so a
         // popup the phone reloads or takes away first does not swallow it

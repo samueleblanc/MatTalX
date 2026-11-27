@@ -143,12 +143,6 @@ function refusal() {
     return (problem) ? (problem.message || "the browser would not save it") : undefined;
 };
 
-export function sameRelease(one, other) {
-    // "3.0.0" and "3.0.1" are the same release: a fix has nothing to announce
-    const release = (version) => String(version).split(".").slice(0, 2).join(".");
-    return (Boolean(one)) && (Boolean(other)) && (release(one) === release(other));
-};
-
 export function conversionSettings(settings) {
     // Turns the stored settings into what convert() expects
     // Everything that converts text goes through this, so the popup and the page agree
@@ -161,6 +155,33 @@ export function conversionSettings(settings) {
     };
 };
 
+export function rememberInstallReason(details) {
+    // background.js hands over what the browser said when MatTalX was loaded, and the
+    // popup reads it back through installReason() and updatedFrom()
+    // Every update is announced, a fix included: which notes are shown is worked out from
+    // the version the user last read about, not from how far the number jumped
+    if (details.reason !== "update") {
+        return new Promise((resolve) => {
+            localArea.set({"reason": details.reason}, () => {
+                localArea.remove("previous_version", resolve);
+            });
+        });
+    };
+    return new Promise((resolve) => {
+        // Two updates before the popup has been opened once: the version the first of
+        // them came from is the one to keep, or what came between would never be shown
+        localArea.get(["reason", "previous_version"], (held) => {
+            const waiting = (held.reason === "update") && (held.previous_version);
+            const from = (waiting) ? held.previous_version : details.previousVersion;
+            const values = {"reason": "update"};
+            if (from) {
+                values["previous_version"] = from;
+            };
+            localArea.set(values, resolve);
+        });
+    });
+};
+
 export function installReason() {
     // background.js stores why MatTalX was just loaded, and this says what it found
     // It is left where it is: a popup can be closed, or reloaded by the phone, before the
@@ -171,9 +192,33 @@ export function installReason() {
     });
 };
 
+export function updatedFrom() {
+    // The version an update came from, as background.js found it. Only a fallback for the
+    // mark below: it is what a user upgrading from a version that never wrote one has
+    return new Promise((resolve) => {
+        localArea.get("previous_version", (details) => resolve(details.previous_version));
+    });
+};
+
+export function notesSeen() {
+    // The newest version whose notes the user has read, which is where the next message
+    // starts from. On the device rather than carried around: reading the notes on a laptop
+    // is no reason for a phone never to show them
+    return new Promise((resolve) => {
+        localArea.get("notes_seen", (details) => resolve(details.notes_seen));
+    });
+};
+
+export function rememberNotesSeen(version) {
+    // Called with the message, once it has been read
+    return new Promise((resolve) => {
+        localArea.set({"notes_seen": version}, resolve);
+    });
+};
+
 export function forgetInstallReason() {
     // Called once the message has been read: converted, cleared, typed over or closed
     return new Promise((resolve) => {
-        localArea.remove("reason", resolve);
+        localArea.remove(["reason", "previous_version"], resolve);
     });
 };

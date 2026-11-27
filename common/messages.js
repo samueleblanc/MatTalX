@@ -26,27 +26,10 @@ function firstMessage(version) {
 };
 
 // Message after an update
-function updateMessage(version) {
-    // Writes explanation in the second box
-    // To be changed by hand every version
-    const majorChanges = "Welcome to 𝑀ᴀᴛ𝑇ᴀʟ𝑋 " + version + "\r\n\r\n" +
-    "𝑀ᴀᴛ𝑇ᴀʟ𝑋 now works where you write, without opening this popup:\r\n" +
-    "  Alt+Shift+W  converts what you have written, in the page\r\n" +
-    "  Alt+Shift+C  suggests a command as you write it, here or in the page\r\n" +
-    "  Alt+Shift+M  opens and closes 𝑀ᴀᴛ𝑇ᴀʟ𝑋\r\n\r\n" +
-    "The shortcuts moved to Alt+Shift, out of the way of other sites. Yours are " +
-    "listed under Settings, where you can also change them.\r\n\r\n" +
-    "If the two new ones say 'Not set' there, that is your browser rather than 𝑀ᴀᴛ𝑇ᴀʟ𝑋: " +
-    "Settings has a button that opens the page where you can set them.\r\n\r\n" +
-    "Major changes: \r\n" +
-    " 1) Math mode starts off, so an ordinary sentence stays one. The maths goes between " +
-    "$ ... $, \\( ... \\) or \\[ ... \\].\r\n" +
-    " 2) A suggestion shows what the command gives: '\\implies: ⟹'.\r\n" +
-    " 3) A command takes what follows it, curly brackets or not: '\\mathbf x' and " +
-    "'\\mathbf {x}' both give 𝒙.\r\n" +
-    " 4) Converting a text a second time no longer breaks it.\r\n" +
-    " 5) When nothing happens, 𝑀ᴀᴛ𝑇ᴀʟ𝑋 says why.\r\n" +
-    " 6) Converting is about ten times faster.";
-    textOut.value = majorChanges;  // In "text_input" form
+function updateMessage(version, since) {
+    // Writes in the second box every release the user has not read about yet, newest first
+    // What each version brought is in release-notes.js, which popup.js imports, so there
+    // is nothing here to change by hand any more
+    textOut.value = updateText(version, since);
     textOut.disabled = false;  // Or the message is the one thing that cannot be copied
 };

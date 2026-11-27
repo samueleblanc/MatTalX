@@ -10,8 +10,11 @@ import {
     saveSettings,
     conversionSettings,
     installReason,
+    rememberInstallReason,
+    updatedFrom,
+    notesSeen,
+    rememberNotesSeen,
     forgetInstallReason,
-    sameRelease,
     useStorage,
     isShortcut
 } from "../common/settings.js";
@@ -29,7 +32,10 @@ function fakeStorage(content = {}) {
             callback(found);
         },
         set(values, callback) { Object.assign(stored, values); callback && callback(); },
-        remove(key, callback) { delete stored[key]; callback && callback(); }
+        remove(keys, callback) {
+            for (const key of (Array.isArray(keys) ? keys : [keys])) { delete stored[key]; };
+            callback && callback();
+        }
     };
 };
 
@@ -130,15 +136,57 @@ test("what the device holds wins over the copy left behind", async () => {
     assert.equal(settings["box1"], "what was written here");
 });
 
-test("a fix is the same release, and has nothing to announce", () => {
-    // 3.0.0 read what 3.0 brought; 3.0.1 should not show it to them again
-    assert.ok(sameRelease("3.0.0", "3.0.1"));
-    assert.ok(sameRelease("3.0.1", "3.0.12"));
-    assert.ok(!sameRelease("3.0.1", "3.1.0"));
-    assert.ok(!sameRelease("2.7.4", "3.0.0"));
-    // Nothing to compare against means nothing is the same: a fresh install speaks up
-    assert.ok(!sameRelease(undefined, "3.0.1"));
-    assert.ok(!sameRelease("", "3.0.1"));
+test("a fresh install is remembered, and carries no version to start from", async () => {
+    const device = fakeStorage({previous_version: "2.7.4"});
+    useStorage(fakeStorage(), device);
+    await rememberInstallReason({reason: "install"});
+    assert.equal(await installReason(), "install");
+    assert.equal(await updatedFrom(), undefined);
+});
+
+test("an update is remembered with the version it came from", async () => {
+    const device = fakeStorage();
+    useStorage(fakeStorage(), device);
+    await rememberInstallReason({reason: "update", previousVersion: "3.0.1"});
+    assert.equal(await installReason(), "update");
+    assert.equal(await updatedFrom(), "3.0.1");
+});
+
+test("a fix is an update like any other", async () => {
+    // It used to be dropped on the floor: 3.0.0 and 3.0.1 counted as the same release,
+    // so a fix had nothing to announce and said nothing
+    useStorage(fakeStorage(), fakeStorage());
+    await rememberInstallReason({reason: "update", previousVersion: "3.1.0"});
+    assert.equal(await installReason(), "update");
+    assert.equal(await updatedFrom(), "3.1.0");
+});
+
+test("two updates before the popup is opened keep the first version", async () => {
+    // Otherwise what came between the two would never be shown to anybody
+    useStorage(fakeStorage(), fakeStorage());
+    await rememberInstallReason({reason: "update", previousVersion: "3.0.1"});
+    await rememberInstallReason({reason: "update", previousVersion: "3.1.0"});
+    assert.equal(await updatedFrom(), "3.0.1");
+});
+
+test("reading the message forgets why MatTalX was loaded, version and all", async () => {
+    useStorage(fakeStorage(), fakeStorage());
+    await rememberInstallReason({reason: "update", previousVersion: "3.0.1"});
+    await forgetInstallReason();
+    assert.equal(await installReason(), undefined);
+    assert.equal(await updatedFrom(), undefined);
+});
+
+test("the notes that have been read are written down, on the device", async () => {
+    const synced = fakeStorage();
+    const device = fakeStorage();
+    useStorage(synced, device);
+    assert.equal(await notesSeen(), undefined);
+    await rememberNotesSeen("3.1.0");
+    assert.equal(await notesSeen(), "3.1.0");
+    // Reading them on a laptop is no reason for a phone never to show them
+    assert.equal(synced.stored["notes_seen"], undefined);
+    assert.equal(device.stored["notes_seen"], "3.1.0");
 });
 
 test("a key press is matched against the shortcut the browser owns", () => {
