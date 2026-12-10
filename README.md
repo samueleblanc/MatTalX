@@ -15,7 +15,7 @@ Because the answer is ordinary text, it goes wherever text goes. It can be searc
 
 Press Alt+Shift+W in any text field and what you have written is converted where it sits. Select part of it first and only that part is converted.
 
-Cannot remember a command? Write a piece of it and press Alt+Shift+C. Typing "\arrow" brings up all 67 arrows MatTalX knows, each shown beside the character it gives — \rightarrow: →, \hookrightarrow: ↪, \Longrightarrow: ⟹. Arrow keys to move, Enter to take one. It works in the page and in the popup, the same way in both.
+Cannot remember a command? Write a piece of it and press Alt+Shift+C. Typing "\arrow" brings up all 70 arrows MatTalX knows, each shown beside the character it gives — \rightarrow: →, \hookrightarrow: ↪, \Longrightarrow: ⟹. Arrow keys to move, Enter to take one. It works in the page and in the popup, the same way in both.
 
 An ordinary sentence stays an ordinary sentence: the maths goes between \$ ... \$, \\( ... \\) or \\[ ... \\]. Prefer to convert everything? Turn on Math mode.
 
@@ -27,7 +27,7 @@ An ordinary sentence stays an ordinary sentence: the maths goes between \$ ... \
 
 **What you get**
 
-- More than 650 commands, the LaTeX ones you already know
+- More than 900 commands, the LaTeX ones you already know
 - Suggestions as you type, in the page or in the popup
 - Your own commands and operators
 - Greek, blackboard bold, script, fraktur, bold, sans serif, superscripts, subscripts, arrows, accents, matrices, and many math symbols
