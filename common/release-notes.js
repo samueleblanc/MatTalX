@@ -24,26 +24,20 @@ export const releaseNotes = [
     {
         version : "3.1.0",
         notes : [
-            "206 commands " + latex + " has that " + name + " did not: '\\bigcup', " +
-            "'\\exp', '\\leqq', '\\triangle', '\\checkmark', and its own " +
-            "'\\le', '\\ne' and '\\varnothing'.",
+            "Added new commands " + latex + " has that " + name + " did not: '\\bigcup', " +
+            "'\\exp', '\\leqq', '\\triangle', '\\checkmark', and many more!",
             "'\\frac{a+b}{c}' gives (a+b)/c. It used to give (a+b/c), a different number.",
-            "A line break " + name + " writes itself ('\\\\', '\\[', '\\vskip') starts a clean line.",
-            "A new setting, 'Adjust formatting': one line break is a space, two skip a line.",
+            "A new setting, 'Adjust formatting'. If on, it will adjust line breaks like in " + latex + ".",
             "Every capital Greek letter has a '\\var' twin, always in the maths font.",
-            "'\\Omega' gave the Ohm sign, which only looks like the letter. Now it is the letter.",
-            "'\\,' writes a thin space, in maths and in ordinary text: '10\\,000'.",
-            "A backslash with punctuation that means nothing is reported, not left in your text."
+            "You don't need to put curly brackets when adding accents: \\'e now gives é."
         ]
     },
     {
         version : "3.0.1",
         notes : [
-            "In a page, only the maths is rewritten: the prose around it keeps its formatting.",
-            "Converting goes through the editor, so a line break shows and Ctrl+Z takes it back.",
-            "The cursor stays where you left it.",
-            "A setting is kept the moment it changes.",
-            "Firefox for Android shows its welcome message."
+            "In a page, only the maths is rewritten. The prose around it keeps its formatting.",
+            "Bug fix: The cursor stays where you left it.",
+            "Bug fix: Firefox for Android shows its welcome message."
         ]
     },
     {
