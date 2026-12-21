@@ -1,4 +1,8 @@
-![MatTalX logo](common/images/mattalx_logo.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="common/images/mattalx_logo_nobg_dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="common/images/mattalx_logo_nobg_light.png">
+  <img alt="MatTalX logo" src="common/images/mattalx_logo.png">
+</picture>
 
 Type LaTeX where you are already typing. Press Alt+Shift+W. Get Unicode maths.
 
