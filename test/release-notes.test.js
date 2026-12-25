@@ -76,7 +76,7 @@ test("a version is read as numbers, not as text", () => {
 
 test("the notes shown are the ones above the mark", () => {
     const since = notesSince("3.0.1");
-    assert.deepEqual(since.shown.map((release) => release.version), ["3.1.0"]);
+    assert.deepEqual(since.shown.map((release) => release.version), ["3.2.0", "3.1.0"]);
     assert.equal(since.hidden, 0);
     // The mark itself is something the user has read
     assert.ok(!notesSince("3.1.0").shown.some((release) => release.version === "3.1.0"));

@@ -22,6 +22,14 @@ const latex = "𝐿ᴬ𝑇ᴇ𝑋";
 // wherever it appears: a user who skipped it needs it as much as one who did not
 export const releaseNotes = [
     {
+        version : "3.2.0",
+        notes : [
+            "Your own commands can now take arguments! For instance, with '\\newcommand{\\norm}[1]{\\|#1\\|}' in " +
+            "Settings, '\\norm{x}' gives ‖𝑥‖.",
+            "Bug fix: Inline conversion works more smoothly in more websites than it used to."
+        ]
+    },
+    {
         version : "3.1.0",
         notes : [
             "Added new commands " + latex + " has that " + name + " did not: '\\bigcup', " +

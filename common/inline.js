@@ -4,7 +4,9 @@
     background.js calls convertInPage() when the shortcut is pressed. The conversion itself
     stays here, in the extension: readTarget() and the ones after it are sent to the page as
     text and run there, so they can only use what is written inside them. That is why they
-    repeat a few things instead of calling a helper.
+    repeat a few things instead of calling a helper. The one exception is window.mattalxPage,
+    which frames.js leaves in the page first: it finds the box and the selection inside
+    shadow roots, and each function falls back on the page's own answer without it.
 
     A message in a page is a tree rather than a line: paragraphs, links, bold runs, each
     holding its own text. Reading it as one line and writing that line back is what used to
@@ -376,6 +378,9 @@ export function resultMessage(written) {
         return "Converted";
     } else if (written === "clipboard") {
         return "Converted, press Ctrl+V to paste it";
+    } else if (written === "clipboard-unselected") {
+        // The editor took the selection back, so the LaTeX has to be selected again first
+        return "Converted, select the LaTeX and press Ctrl+V";
     };
     return "Nothing to convert here";
 };
@@ -394,8 +399,13 @@ export function nothingHappened(text, settings) {
 
 export function readTarget() {
     // Runs in the page: says what should be converted, and where it came from
+
+    // Inside shadow roots too, once installPageHelpers() has run in this frame (frames.js)
+    const helpers = window.mattalxPage;
+    const activeHere = () => (helpers) ? helpers.activeElement() : document.activeElement;
+    const selectionHere = () => (helpers) ? helpers.selection(activeHere()) : window.getSelection();
     const fieldTypes = ["text", "search", "url", "email", ""];
-    const element = document.activeElement;
+    const element = activeHere();
 
     if (element && ((element.tagName === "TEXTAREA") ||
         ((element.tagName === "INPUT") && (fieldTypes.includes(element.type))))) {
@@ -410,7 +420,7 @@ export function readTarget() {
     if (element && element.isContentEditable) {
         // Read a text node at a time, so that what is written back can go straight into
         // those same nodes and leave every element around them where it is
-        const selection = window.getSelection();
+        const selection = selectionHere();
         const selected = (selection) && (selection.rangeCount > 0) && (!selection.isCollapsed);
         const range = (selected) ? selection.getRangeAt(0) : null;
 
@@ -484,7 +494,7 @@ export function readTarget() {
     };
 
     // Nothing that can be written in, so whatever is selected is converted and copied
-    const selection = window.getSelection();
+    const selection = selectionHere();
     return { kind: "clipboard", text: (selection) ? selection.toString() : "", whole: false };
 };
 
@@ -493,13 +503,18 @@ export function writePieces(pieces, edits) {
     // colours, the fonts, the links and the paragraphs are all held by the elements
     // around the text, and an edit only ever covers the text that changed
 
+    // Inside shadow roots too, once installPageHelpers() has run in this frame (frames.js)
+    const helpers = window.mattalxPage;
+    const activeHere = () => (helpers) ? helpers.activeElement() : document.activeElement;
+    const selectionHere = () => (helpers) ? helpers.selection(activeHere()) : window.getSelection();
+
     // Editors that keep their own copy of what they hold: X, Discord and the like. Writing
     // straight into the page leaves the two disagreeing, and the editor stops taking input
     // altogether, so those are left to writeBack(), which hands them a paste instead
     const ownItself = "[data-lexical-editor],[data-slate-editor],.ProseMirror," +
                       ".public-DraftEditor-content,[data-contents],.cm-content,.ql-editor";
 
-    const element = document.activeElement;
+    const element = activeHere();
     if ((!element) || (!element.isContentEditable) || (element.closest(ownItself) !== null)) {
         return "";
     };
@@ -552,7 +567,7 @@ export function writePieces(pieces, edits) {
     // it, it is carried along; inside it there is no place in the converted text that
     // answers to one in the LaTeX, so it goes after, the way it would after typing it.
     // Only a selection has nowhere to stay, and is collapsed after the last edit
-    const selection = window.getSelection();
+    const selection = selectionHere();
     let cursor = ((selection) && (selection.rangeCount > 0) && (selection.isCollapsed)) ?
         countTo(nodes, selection.anchorNode, selection.anchorOffset) : -1;
 
@@ -710,9 +725,15 @@ export function showMessage(message) {
     return true;
 };
 
-export function writeBack(converted, kind, whole) {
+export async function writeBack(converted, kind, whole) {
     // Runs in the page: puts the converted text back where it was read from
-    // Says how it went, and showMessage tells the user afterwards
+    // Says how it went, and showMessage tells the user afterwards. It waits on the page
+    // in places, so it gives back a promise, which both browsers wait for
+
+    // Inside shadow roots too, once installPageHelpers() has run in this frame (frames.js)
+    const helpers = window.mattalxPage;
+    const activeHere = () => (helpers) ? helpers.activeElement() : document.activeElement;
+    const selectionHere = () => (helpers) ? helpers.selection(activeHere()) : window.getSelection();
 
     // Editors that keep their own copy of what they hold: X, Discord and the like. Writing
     // straight into the page leaves the two disagreeing, and the editor stops taking input
@@ -720,11 +741,39 @@ export function writeBack(converted, kind, whole) {
     const ownItself = "[data-lexical-editor],[data-slate-editor],.ProseMirror," +
                       ".public-DraftEditor-content,[data-contents],.cm-content,.ql-editor";
 
-    function copy(text, giveBackTo) {
+    // Those editors keep their own copy of the selection too, and only catch up with the
+    // page's on 'selectionchange', which comes after the selection is changed rather than
+    // as it is. Pasting before then puts the text where the editor last saw the cursor,
+    // beside what was selected instead of over it (Reddit: "$\alpha$" became "$\alpha$α").
+    // So after selecting, this waits for that event, or a moment if it never comes
+    const later = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+    const selectionSettled = () => new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+            if (done) {
+                return;
+            };
+            done = true;
+            if (document.removeEventListener) {
+                document.removeEventListener("selectionchange", finish);
+            };
+            // The editor's own listener runs before this one, and its update right after
+            setTimeout(resolve, 0);
+        };
+        if (document.addEventListener) {
+            document.addEventListener("selectionchange", finish);
+        };
+        setTimeout(finish, 50);
+    });
+
+    // Text that reads the same, whatever the line breaks and spaces around it
+    const squash = (text) => text.replace(/\s+/g, " ").trim();
+
+    async function copy(text, giveBackTo) {
         // The page can't be written in, so the text is put on the clipboard to be pasted
         // What was converted stays selected, so Ctrl+V puts the answer in its place rather
         // than beside it, and the user doesn't have to select it all over again
-        const selection = window.getSelection();
+        const selection = selectionHere();
         const range = ((selection) && (selection.rangeCount > 0)) ?
             selection.getRangeAt(0).cloneRange() : null;
         const inField = (giveBackTo) && (giveBackTo.setSelectionRange);
@@ -743,6 +792,9 @@ export function writeBack(converted, kind, whole) {
             copied = false;
         };
         area.remove();
+        if (!copied) {
+            return "";
+        };
 
         // Selecting the textarea took the selection away, so it is given back
         if (giveBackTo) {
@@ -750,24 +802,44 @@ export function writeBack(converted, kind, whole) {
         };
         if (start !== undefined) {
             try { giveBackTo.setSelectionRange(start, end); } catch (err) {};
-        } else if (range) {
+            return "clipboard";
+        };
+        if (!range) {
+            return "clipboard";
+        };
+        const giveBack = () => {
             try {
                 selection.removeAllRanges();
                 selection.addRange(range);
             } catch (err) {};
         };
-        return copied;
+        giveBack();
+        if ((!giveBackTo) || (range.collapsed)) {
+            return "clipboard";
+        };
+        // An editor with its own copy of the selection puts its cursor back when it is
+        // focused, which can land after this and take the selection away again
+        await selectionSettled();
+        if ((selection.rangeCount > 0) && (!selection.isCollapsed)) {
+            return "clipboard";
+        };
+        giveBack();
+        await selectionSettled();
+        // The user is told to select it themselves if it still did not hold
+        return ((selection.rangeCount > 0) && (!selection.isCollapsed)) ?
+            "clipboard" : "clipboard-unselected";
     };
 
     if (kind === "clipboard") {
-        return (copy(converted, null)) ? "clipboard" : "";
+        return copy(converted, null);
     };
 
-    const element = document.activeElement;
+    const element = activeHere();
     if (!element) {
         return "";
     };
     const editable = (kind === "editable");
+    const ownsItself = (editable) && (element.closest(ownItself) !== null);
     const holds = () => (editable) ? element.innerText : element.value;
     const before = holds();
 
@@ -776,23 +848,40 @@ export function writeBack(converted, kind, whole) {
         if (editable) {
             const range = document.createRange();
             range.selectNodeContents(element);
-            const selection = window.getSelection();
+            const selection = selectionHere();
             selection.removeAllRanges();
             selection.addRange(range);
+            if (ownsItself) {
+                await selectionSettled();
+            };
         } else {
             element.setSelectionRange(0, element.value.length);
         };
     };
 
-    if ((editable) && (element.closest(ownItself) !== null)) {
+    if (ownsItself) {
         // A paste that the editor ignores changes nothing at all, which is the safe way
         // to be wrong here: what is read back below is what decides whether it worked
         try {
             const data = new DataTransfer();
             data.setData("text/plain", converted);
-            element.dispatchEvent(new ClipboardEvent("paste",
-                {clipboardData: data, bubbles: true, cancelable: true}));
+            // Firefox ignores 'clipboardData' here and builds the event's own from 'data'
+            // and 'dataType', which Chrome ignores in turn. In a Firefox content script
+            // that is only readable by the page when the event is made by the page, as
+            // what the extension puts in it is otherwise kept from the page's code
+            const options = {bubbles: true, cancelable: true, dataType: "text/plain", data: converted};
+            const page = window.wrappedJSObject;
+            let event;
+            if ((page) && (typeof cloneInto === "function")) {
+                event = new page.ClipboardEvent("paste", cloneInto(options, page));
+            } else {
+                options.clipboardData = data;
+                event = new ClipboardEvent("paste", options);
+            };
+            element.dispatchEvent(event);
         } catch (err) {};
+        // The editor makes its change in an update of its own, a moment later
+        await later(20);
     } else {
         // insertText is what lets the page notice the change and what keeps Ctrl+Z working
         let written = false;
@@ -814,10 +903,13 @@ export function writeBack(converted, kind, whole) {
         };
     };
 
-    // The page has the last word: whatever was tried, the text is either there or it isn't
+    // The page has the last word: whatever was tried, the text is either there or it isn't.
+    // When all of it was to be replaced, the LaTeX still being there means the answer went
+    // in beside it rather than over it, which is not done either
     const now = holds();
-    if ((now !== before) && (now.includes(converted))) {
+    const replaced = (!whole) || (!squash(now).includes(squash(before)));
+    if ((now !== before) && (now.includes(converted)) && (replaced)) {
         return "page";
     };
-    return (copy(converted, element)) ? "clipboard" : "";
+    return copy(converted, element);
 };

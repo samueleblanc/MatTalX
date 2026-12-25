@@ -22,7 +22,7 @@ const browserCommands = (chrome.commands) ? chrome.commands : null;
 // what it does give, and none of the three can be relied on to outlive the page
 const closing = () => {
     saveNow();       // Reads the boxes at once, so the message still counts as unread
-    if (popupWasSeen) {
+    if ((popupWasSeen) && (!keepWelcome)) {
         messageRead();
     };
 };
@@ -80,7 +80,10 @@ window.addEventListener("DOMContentLoaded", () => {
     const manifest = chrome.runtime.getManifest();
     applyStoredSettings().then(installReason).then(async (reason) => {
         if (reason === "install") {
-            firstMessage(manifest.version);
+            // Which shortcuts the browser really assigned. Null when it has no commands API
+            // or does not answer, and the message then lists the suggested ones
+            const commands = (browserCommands) ? await browserCommands.getAll().catch(() => null) : null;
+            firstMessage(manifest.version, commands);
         } else if (reason === "update") {
             // Where the notes start from: the newest version the user has read about, or
             // the one the update came from when they have read none yet. The two reads go

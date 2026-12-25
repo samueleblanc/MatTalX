@@ -6,6 +6,7 @@
 import { convertInPage } from "./inline.js";
 import { completeInPage } from "./inline-completion.js";
 import { rememberInstallReason } from "./settings.js";
+import { frameInjector } from "./frames.js";
 
 browser.runtime.onInstalled.addListener((details) => {
     // Keeps why MatTalX was just loaded, which is how the popup knows to say hello or to
@@ -48,11 +49,26 @@ browser.commands.onCommand.addListener(async (command) => {
     if (tabs.length === 0) {
         return;
     };
-    // Pressing the shortcut is what gives access to the tab, and only to this one
-    await inPage(async (toRun, args) => {
+    // Pressing the shortcut is what gives access to the tab, and only to this one, frames
+    // inside it included. frames.js finds the frame the user is writing in, and this only
+    // has to know how to run something in one, or in all
+    const tabId = tabs[0].id;
+    await inPage(frameInjector(async (frameId, toRun, args) => {
         // executeScript takes code rather than a function here, so the function is sent as text
-        const code = "(" + toRun.toString() + ").apply(null, " + JSON.stringify(args) + ");";
-        const results = await browser.tabs.executeScript(tabs[0].id, {code: code});
-        return results[0];
-    });
+        const call = "(" + toRun.toString() + ").apply(null, " + JSON.stringify(args) + ")";
+        // Frames made by the page itself, such as the editing area of TinyMCE or CKEditor,
+        // have no address of their own and are left out unless asked for
+        if (frameId === null) {
+            // Every frame says which one it is, which executeScript doesn't say for it
+            // (getFrameId arrived in Firefox 96; without it, the top frame is used as before)
+            const code = "(() => { let frameId = null; try { frameId = browser.runtime.getFrameId(window); } " +
+                "catch (err) {}; return {frameId: frameId, result: " + call + "}; })();";
+            const results = await browser.tabs.executeScript(tabId,
+                {code: code, allFrames: true, matchAboutBlank: true});
+            return results.filter((result) => result);
+        };
+        const results = await browser.tabs.executeScript(tabId,
+            {code: call + ";", frameId: frameId, matchAboutBlank: true});
+        return [{frameId: frameId, result: results[0]}];
+    }));
 });

@@ -6,6 +6,7 @@
 import { convertInPage } from "./inline.js";
 import { completeInPage } from "./inline-completion.js";
 import { rememberInstallReason } from "./settings.js";
+import { frameInjector } from "./frames.js";
 
 chrome.runtime.onInstalled.addListener((details) => {
     // Keeps why MatTalX was just loaded, which is how the popup knows to say hello or to
@@ -44,13 +45,13 @@ chrome.commands.onCommand.addListener(async (command) => {
     if (tabs.length === 0) {
         return;
     };
-    // Pressing the shortcut is what gives access to the tab, and only to this one
-    await inPage(async (toRun, args) => {
-        const results = await chrome.scripting.executeScript({
-            target: {tabId: tabs[0].id},
-            func: toRun,
-            args: args
-        });
-        return results[0].result;
-    });
+    // Pressing the shortcut is what gives access to the tab, and only to this one: to the
+    // page and to the frames inside it from the same site. frames.js finds the frame the
+    // user is writing in, and this only has to know how to run something in one, or in all
+    const tabId = tabs[0].id;
+    await inPage(frameInjector(async (frameId, toRun, args) => {
+        const target = (frameId === null) ? {tabId: tabId, allFrames: true} :
+                                            {tabId: tabId, frameIds: [frameId]};
+        return chrome.scripting.executeScript({target: target, func: toRun, args: args});
+    }));
 });

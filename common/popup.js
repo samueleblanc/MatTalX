@@ -73,6 +73,16 @@ import { updateText } from "./release-notes.js";
 const convertButton = document.getElementById("convert");
 convertButton.onclick = function() {main()};
 
+// Opens the page where the browser lets the user set the shortcuts
+// Originally hidden, shown by the welcome message when a shortcut is missing
+const assignShortcutsBtn = document.getElementById("assignShortcuts");
+assignShortcutsBtn.onclick = function() {
+    // Opening that page closes the popup. The message has the keys to set, so it is still
+    // there when the user comes back, and says which shortcuts are left by then
+    keepWelcome = true;
+    openShortcutSettings();
+};
+
 // Copy button
 const copyButton = document.getElementById("copy");
 copyButton.onclick = function() {copyTextOut()};
@@ -204,6 +214,9 @@ let welcomeStanding = false;
 // The version the standing message is about, which is what is written down as read once
 // it has been. popup-specific.js sets both, since the manifest is the browser's to give
 let welcomeVersion = null;
+// True once the user left for the browser's shortcut page: closing the popup that way does
+// not count as having read the message
+let keepWelcome = false;
 
 // True once the popup has actually been on screen. A document that is built and taken
 // away again without ever being shown has shown nobody the welcome message, so it is not
@@ -373,6 +386,7 @@ function messageRead() {
         return;
     };
     welcomeStanding = false;
+    assignShortcutsBtn.style.display = "none";   // It came with the message, and goes with it
     forgetInstallReason();
     if (welcomeVersion) {
         // Where the next message starts from, so nothing is shown twice and nothing is
@@ -438,12 +452,8 @@ function applySettingsBox(settings) {
 
 function buildStoredCommands(builtCommands) {
     // Adds a row in the Settings box for each command the user built
-    for (let i=commandsBuilt.rows.length; i<builtCommands.length; i+=1) {
-        buildNewCommand();
-        commandsBuilt.rows[i].cells[0].children[0].value = builtCommands[i].type;
-        commandsBuilt.rows[i].cells[1].children[1].value = builtCommands[i].newInput;
-        // commandsBuilt.rows[i].cells[2].children[1].value = builtCommands[i].numArgs;
-        commandsBuilt.rows[i].cells[2].children[1].value = builtCommands[i].output;
+    for (let i=commandsBuilt.tBodies.length; i<builtCommands.length; i+=1) {
+        buildNewCommand(builtCommands[i]);
     };
 };
 
@@ -474,7 +484,7 @@ function noteUnsetShortcuts() {
         .filter((shown) => shown.textContent === "Not set").length;
     shortcutNote.textContent = (unset === 0) ? "" :
         ((unset === 1) ? "One of these has no shortcut. " : unset + " of these have no shortcut. ") +
-        "Click the button above to set the shortcut" + ((unset === 1) ? "." : unset + "s.");
+        "Click the button above to set the shortcut" + ((unset === 1) ? "." : "s.");
 };
 
 function showErrors(errors) {
@@ -681,6 +691,14 @@ function updateMainColors() {
     resetButton.addEventListener("mouseleave", (e) => {
         resetButton.style.backgroundColor = mainColors["mainBtn"]["background"][i];
     });
+    assignShortcutsBtn.style.color = mainColors["mainBtn"]["color"][i];
+    assignShortcutsBtn.style.backgroundColor = mainColors["mainBtn"]["background"][i];
+    assignShortcutsBtn.addEventListener("mouseenter", (e) => {
+        assignShortcutsBtn.style.backgroundColor = mainColors["mainBtn"]["hover"][i];
+    });
+    assignShortcutsBtn.addEventListener("mouseleave", (e) => {
+        assignShortcutsBtn.style.backgroundColor = mainColors["mainBtn"]["background"][i];
+    });
     copyButton.style.color = mainColors["mainBtn"]["color"][i];
     copyButton.style.backgroundColor = mainColors["mainBtn"]["background"][i];
     copyButton.addEventListener("mouseenter", (e) => {
@@ -850,40 +868,47 @@ document.addEventListener("keydown", (keyPressed) => {
 
 /** Build commands and operators **/
 
-function buildNewCommand() {
-    // Called when 'buildCommandsBtn' is clicked
-    // Adds a new command (two new rows) to the 'commandsBuilt' table
+function buildNewCommand(stored=undefined) {
+    // Called when 'buildCommandsBtn' is clicked, or with a command that was saved
+    // Adds a new command to the 'commandsBuilt' table, on two rows kept together in a tbody:
+    // the type, the name and the delete button, then the arguments and what it gives
     const darkModeInt = (darkMode.checked) ? 1 : 0;
 
-    commandsBuilt.style.display = "block";
+    // A table shown as a block keeps the width of what is in it, and leaves the rest empty
+    commandsBuilt.style.display = "table";
 
     // Curly and square brackets are used to mimic the style of \newcommand{}[]{}
     let curlyBracketsLeftCN = document.createElement("span");
     let curlyBracketsRightCN = document.createElement("span");
     let curlyBracketsLeftCA = document.createElement("span");
     let curlyBracketsRightCA = document.createElement("span");
-    // let squareBracketLeft = document.createElement("span");
-    // let squareBracketRight = document.createElement("span");
     curlyBracketsLeftCN.textContent = "{";
     curlyBracketsRightCN.textContent = "}";
     curlyBracketsLeftCA.textContent = "{";
     curlyBracketsRightCA.textContent = "}";
-    // squareBracketLeft.textContent = "[";
-    // squareBracketRight.textContent = "]";
     curlyBracketsLeftCN.style.display = "inline";
     curlyBracketsRightCN.style.display = "inline";
     curlyBracketsLeftCA.style.display = "inline";
     curlyBracketsRightCA.style.display = "inline";
-    // squareBracketLeft.style.display = "inline";
-    // squareBracketRight.style.display = "inline";
 
+    let command = document.createElement("tbody");
+    command.className = "builtCommand";
+    // An empty row first, so there is more room between two commands than between the two
+    // rows of one. The rows are told apart by their class in popup_style.css
+    let gap = document.createElement("tr");
+    gap.className = "commandGap";
+    let gapCell = document.createElement("td");
+    gapCell.colSpan = 3;
+    gap.appendChild(gapCell);
     let row1 = document.createElement("tr");
-    // let row2 = document.createElement("tr");  // Will be used when multiple arguments are allowed
+    row1.className = "commandMain";
+    let row2 = document.createElement("tr");
+    row2.className = "commandArgs";
 
     // This block builds the select form from which you can select what to build
     let typeInput = document.createElement("td");
     let selectCmdType = document.createElement("select");
-    selectCmdType.className = "commandList";
+    selectCmdType.className = "commandList commandType";
     let newCommandOpt = document.createElement("option");
     let renewCommandOpt = document.createElement("option");
     let declareMathOperatorOpt = document.createElement("option");
@@ -905,12 +930,11 @@ function buildNewCommand() {
     typeInput.appendChild(selectCmdType);
     row1.appendChild(typeInput);
 
-    row1.appendChild(curlyBracketsLeftCN);
-
     // newCommandName is the command name *to be* used
     let newCommandName = document.createElement("td");
     let inputNewCommandName = document.createElement("input");
     inputNewCommandName.type = "text";
+    inputNewCommandName.className = "commandName";
     inputNewCommandName.style.color = mainColors["settingsContent"]["input"]["color"][darkModeInt];
     inputNewCommandName.style.backgroundColor = mainColors["settingsContent"]["input"]["background"][darkModeInt];
     inputNewCommandName.style.display = "inline";
@@ -920,31 +944,59 @@ function buildNewCommand() {
     newCommandName.appendChild(curlyBracketsRightCN);
     row1.appendChild(newCommandName);
 
-    // Number of arguments
-    /*
+    // Number of arguments, then the default value that makes the first one optional, as in
+    // '\\newcommand{\\name}[2][default]{...}'. Left empty, every argument has to be given
     let numberArgsField = document.createElement("td");
     let numArgs = document.createElement("input");
     numArgs.type = "number";
+    numArgs.className = "commandNumArgs";
     numArgs.value = "0";
     numArgs.min = "0";
-    numArgs.max = "99";
+    numArgs.max = "9";
     numArgs.step = "1";
+    numArgs.title = "Number of arguments, used as #1, #2, ... in what it gives";
     numArgs.style.color = mainColors["settingsContent"]["input"]["color"][darkModeInt];
     numArgs.style.backgroundColor = mainColors["settingsContent"]["input"]["background"][darkModeInt];
     numArgs.style.width = "3em";
     numArgs.style.display = "inline";
-    numberArgsField.appendChild(squareBracketLeft);
-    numberArgsField.appendChild(numArgs);
-    numberArgsField.appendChild(squareBracketRight);
-    row1.appendChild(numberArgsField);
-    */
+    let optionalDefault = document.createElement("input");
+    optionalDefault.type = "text";
+    optionalDefault.className = "commandDefault";
+    optionalDefault.placeholder = "default";
+    optionalDefault.title = "Default value of #1, which makes it optional: written in square brackets when used";
+    optionalDefault.style.color = mainColors["settingsContent"]["input"]["color"][darkModeInt];
+    optionalDefault.style.backgroundColor = mainColors["settingsContent"]["input"]["background"][darkModeInt];
+    optionalDefault.style.width = "4em";
+    optionalDefault.style.display = "inline";
+    const squareBracket = (text) => {
+        let bracket = document.createElement("span");
+        bracket.textContent = text;
+        bracket.style.display = "inline";
+        return bracket;
+    };
+    let defaultField = document.createElement("span");
+    defaultField.append(squareBracket("["), optionalDefault, squareBracket("]"));
+    // The fields are hidden rather than the cell, which keeps the background of the block
+    let argsFields = document.createElement("span");
+    argsFields.style.display = "inline";
+    argsFields.append(squareBracket("["), numArgs, squareBracket("]"), defaultField);
+    numberArgsField.appendChild(argsFields);
+    row2.appendChild(numberArgsField);
 
-    // commandsBuilt.appendChild(row1);
+    const showArgs = () => {
+        // Only \newcommand and \renewcommand take arguments, and a default is for an argument
+        const takesArgs = (selectCmdType.value === "\\newcommand") || (selectCmdType.value === "\\renewcommand");
+        argsFields.style.visibility = (takesArgs) ? "visible" : "hidden";
+        defaultField.style.display = (Number(numArgs.value) > 0) ? "inline" : "none";
+    };
+    selectCmdType.addEventListener("change", showArgs);
+    numArgs.addEventListener("input", showArgs);
 
     // defaultCommandName is the *old* (or default) command
     let defaultCommandName = document.createElement("td");
     let inputDefaultCommandArg = document.createElement("input");
     inputDefaultCommandArg.type = "text";
+    inputDefaultCommandArg.className = "commandOutput";
     inputDefaultCommandArg.style.color = mainColors["settingsContent"]["input"]["color"][darkModeInt];
     inputDefaultCommandArg.style.backgroundColor = mainColors["settingsContent"]["input"]["background"][darkModeInt];
     inputDefaultCommandArg.style.width = "80%";
@@ -952,11 +1004,9 @@ function buildNewCommand() {
     defaultCommandName.appendChild(curlyBracketsLeftCA);
     defaultCommandName.appendChild(inputDefaultCommandArg);
     defaultCommandName.appendChild(curlyBracketsRightCA);
-    row1.appendChild(defaultCommandName);  // Will be on row2 when multiple arguments are allowed
-
-    // For style
-    // let emptyCell = document.createElement("td");
-    // row2.appendChild(emptyCell);
+    // Under the name and the delete button, so it has the room of both
+    defaultCommandName.colSpan = 2;
+    row2.appendChild(defaultCommandName);
 
     // Button used to delete the command (and remove the rows)
     let deleteCommand = document.createElement("td");
@@ -981,35 +1031,48 @@ function buildNewCommand() {
     */
 
     deleteCommandBtn.addEventListener("click", () => {
-        // Delete the command
-        row1.remove();
-        // row2.remove();
+        // Delete the command, both of its rows
+        command.remove();
         saveSoon();
     });
 
     deleteCommand.appendChild(deleteCommandBtn);
     row1.appendChild(deleteCommand);
 
-    commandsBuilt.appendChild(row1);
+    if (stored !== undefined) {
+        selectCmdType.value = stored.type;
+        inputNewCommandName.value = stored.newInput;
+        // Saved before commands could take arguments, so it may have none
+        numArgs.value = String(stored.numArgs ?? 0);
+        optionalDefault.value = stored.optionalDefault ?? "";
+        inputDefaultCommandArg.value = stored.output;
+    };
+    showArgs();
+
+    command.append(gap, row1, row2);
+    commandsBuilt.appendChild(command);
 };
 
 function storeCommands() {
     // Loops on all the commands and returns an array containing all the info
     // Called when MatTalX or the settings popup closes
     let commandsList = [];
-    for (let i=0; i<commandsBuilt.rows.length; i+=1) {
-        if (commandsBuilt.rows[i].cells[0].children[0].value !== undefined && 
-            commandsBuilt.rows[i].cells[1].children[1].value !== "" &&
-            commandsBuilt.rows[i].cells[2].children[1].value !== ""
-            // commandsBuilt.rows[i+1].cells[0].children[1].value !== ""
-            )
-        {
-            commandsList.push({
-                type : commandsBuilt.rows[i].cells[0].children[0].value,
-                newInput : commandsBuilt.rows[i].cells[1].children[1].value,
-                // numArgs : commandsBuilt.rows[i].cells[2].children[1].value,
-                output : commandsBuilt.rows[i].cells[2].children[1].value
-            });
+    for (const group of commandsBuilt.tBodies) {
+        const field = (name) => group.querySelector("." + name).value;
+        if (field("commandName") !== "" && field("commandOutput") !== "") {
+            const type = field("commandType");
+            const takesArgs = (type === "\\newcommand") || (type === "\\renewcommand");
+            const numArgs = (takesArgs) ? Number(field("commandNumArgs")) : 0;
+            let command = {
+                type : type,
+                newInput : field("commandName"),
+                numArgs : numArgs,
+                output : field("commandOutput")
+            };
+            if ((numArgs > 0) && (field("commandDefault") !== "")) {
+                command.optionalDefault = field("commandDefault");
+            };
+            commandsList.push(command);
         };
     };
     return commandsList;

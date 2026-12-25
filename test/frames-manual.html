@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+    A page to try Alt+Shift+W and Alt+Shift+C by hand in every place a box can hide.
+    Serve this folder rather than opening the file, so the frames have an address:
+        python3 -m http.server 8000      (from the 'test' folder)
+    then open http://localhost:8000/frames-manual.html
+    Box 4 is loaded from 127.0.0.1 instead of localhost, which makes it another site.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MatTalX: frames and shadow roots</title>
+<style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 24px auto; }
+    section { border: 1px solid #ccc; border-radius: 6px; padding: 10px 14px; margin: 14px 0; }
+    h2 { font-size: 15px; margin: 0 0 6px; }
+    p.expect { color: #555; margin: 4px 0 8px; }
+    textarea, iframe { width: 100%; box-sizing: border-box; }
+    iframe { height: 90px; border: 1px dashed #999; }
+    [contenteditable] { border: 1px solid #999; padding: 6px; min-height: 2em; }
+</style>
+</head>
+<body>
+<h1>MatTalX: frames and shadow roots</h1>
+<p>Click in each box, press Alt+Shift+W, then Ctrl+Z to try it again. Alt+Shift+C after <code>\alp</code> should suggest commands.</p>
+
+<section>
+    <h2>1. Ordinary text box (control)</h2>
+    <p class="expect">Expected: converted in place, in both browsers.</p>
+    <textarea rows="2">$\alpha + \beta$</textarea>
+</section>
+
+<section>
+    <h2>2. Frame from the same site, made from srcdoc</h2>
+    <p class="expect">Expected: converted in place, in both browsers.</p>
+    <iframe srcdoc="<textarea rows='2' style='width:95%'>$\alpha + \beta$</textarea>"></iframe>
+</section>
+
+<section>
+    <h2>3. Editable frame the page writes itself (how TinyMCE and CKEditor 4 work)</h2>
+    <p class="expect">Expected: converted in place, in both browsers.</p>
+    <iframe id="written"></iframe>
+</section>
+
+<section>
+    <h2>4. Frame from another site (127.0.0.1)</h2>
+    <p class="expect">Expected: Chrome says MatTalX can't reach this box. Firefox may convert it.</p>
+    <iframe id="other"></iframe>
+</section>
+
+<section>
+    <h2>5. Open shadow root: a text box and an editable area</h2>
+    <p class="expect">Expected: both converted in place.</p>
+    <div id="open"></div>
+</section>
+
+<section>
+    <h2>6. Closed shadow root</h2>
+    <p class="expect">Expected: converted in place.</p>
+    <div id="closed"></div>
+</section>
+
+<section>
+    <h2>7. Shadow root inside a shadow root</h2>
+    <p class="expect">Expected: converted in place.</p>
+    <div id="nested"></div>
+</section>
+
+<script>
+if (location.search === "?inner") {
+    // Inside box 4, this page is only the box
+    document.body.innerHTML = '<textarea rows="2" style="width:95%">$\\alpha + \\beta$</textarea>';
+} else {
+    const written = document.getElementById("written").contentDocument;
+    written.open();
+    written.write("<body contenteditable='true' style='font:15px system-ui'>$\\alpha + \\beta$ in <b>bold</b></body>");
+    written.close();
+
+    const other = new URL(location.href);
+    other.hostname = (location.hostname === "127.0.0.1") ? "localhost" : "127.0.0.1";
+    other.search = "?inner";
+    document.getElementById("other").src = other.href;
+
+    const boxes = '<textarea rows="2" style="width:100%">$\\alpha + \\beta$</textarea>' +
+                  '<div contenteditable="true" style="border:1px solid #999;padding:6px;margin-top:6px">$\\gamma$ and <i>$\\delta$</i></div>';
+    document.getElementById("open").attachShadow({mode: "open"}).innerHTML = boxes;
+    document.getElementById("closed").attachShadow({mode: "closed"}).innerHTML = boxes;
+    const outer = document.getElementById("nested").attachShadow({mode: "open"});
+    outer.innerHTML = "<div></div>";
+    outer.firstChild.attachShadow({mode: "open"}).innerHTML = boxes;
+}
+</script>
+</body>
+</html>

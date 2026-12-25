@@ -206,3 +206,7 @@ test("a page that moved falls back to replacing the lot, rather than doing nothi
     assert.deepEqual(page.calls[2].args.slice(1), ["editable", true]);
     assert.equal(page.calls[3].args[0], "Converted");
 });
+
+test("a copy the editor left unselected says to select it first", () => {
+    assert.equal(resultMessage("clipboard-unselected"), "Converted, select the LaTeX and press Ctrl+V");
+});

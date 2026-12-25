@@ -38,8 +38,13 @@ export async function completeInPage(inject) {
 
 export function readCaret() {
     // Runs in the page: says what is being written and where the cursor is inside it
+
+    // Inside shadow roots too, once installPageHelpers() has run in this frame (frames.js)
+    const helpers = window.mattalxPage;
+    const activeHere = () => (helpers) ? helpers.activeElement() : document.activeElement;
+    const selectionHere = () => (helpers) ? helpers.selection(activeHere()) : window.getSelection();
     const fieldTypes = ["text", "search", "url", "email", ""];
-    const element = document.activeElement;
+    const element = activeHere();
 
     if (element && ((element.tagName === "TEXTAREA") ||
         ((element.tagName === "INPUT") && (fieldTypes.includes(element.type))))) {
@@ -47,7 +52,7 @@ export function readCaret() {
     };
 
     if (element && element.isContentEditable) {
-        const selection = window.getSelection();
+        const selection = selectionHere();
         // The text around the cursor lives in one text node, which is what gets rewritten
         if ((selection) && (selection.anchorNode) && (selection.anchorNode.nodeType === 3)) {
             return {editable: true, text: selection.anchorNode.textContent, caret: selection.anchorOffset};
@@ -60,6 +65,11 @@ export function readCaret() {
 export function showCompletion(options) {
     // Runs in the page: draws the list of suggestions and follows what the user does next
     // Pressing the shortcut again closes it, the way it does in the popup
+
+    // Inside shadow roots too, once installPageHelpers() has run in this frame (frames.js)
+    const helpers = window.mattalxPage;
+    const activeHere = () => (helpers) ? helpers.activeElement() : document.activeElement;
+    const selectionHere = () => (helpers) ? helpers.selection(activeHere()) : window.getSelection();
     const open = document.getElementById("mattalx-completion");
     if (open) {
         // The run that drew it is listening for this and takes itself out of the page:
@@ -70,7 +80,7 @@ export function showCompletion(options) {
         return true;
     };
 
-    const element = document.activeElement;
+    const element = activeHere();
     if (!element) {
         return false;
     };
@@ -113,7 +123,7 @@ export function showCompletion(options) {
         // a text field keeps the position of its cursor to itself
         let rect = element.getBoundingClientRect();
         if (editable) {
-            const selection = window.getSelection();
+            const selection = selectionHere();
             if ((selection) && (selection.rangeCount > 0)) {
                 const caret = selection.getRangeAt(0).getBoundingClientRect();
                 if ((caret.top !== 0) || (caret.left !== 0)) {
@@ -223,7 +233,7 @@ export function showCompletion(options) {
     function insert(command) {
         // Puts the chosen command in place of the one being written
         if (editable) {
-            const selection = window.getSelection();
+            const selection = selectionHere();
             if ((selection) && (selection.anchorNode) && (selection.anchorNode.nodeType === 3)) {
                 const node = selection.anchorNode;
                 const bounds = around(node.textContent, selection.anchorOffset);

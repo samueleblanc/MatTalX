@@ -80,6 +80,21 @@ test("the commands the user built are suggested too", () => {
     assert.equal(matching(everyCommand(own), "\\snow").matches[0].label, "\\snow: ❄");
 });
 
+test("a command the user built with arguments is suggested with its curly brackets", () => {
+    const own = [
+        {type: "\\newcommand", newInput: "\\inner", numArgs: 2, output: "\\langle #1, #2 \\rangle"},
+        // The optional argument is only written when it is wanted, so it is not suggested
+        {type: "\\newcommand", newInput: "\\pow", numArgs: 2, optionalDefault: "2", output: "#2^{#1}"},
+        {type: "\\renewcommand", newInput: "\\hat", numArgs: 1, output: "\\tilde{#1}"}
+    ];
+    const inner = matching(everyCommand(own), "\\inner").matches[0];
+    assert.equal(inner.insert, "\\inner{}{}");
+    assert.equal(inner.label, "\\inner: A, B → ⟨\u{1D434},\u{1D435}⟩");
+    assert.equal(matching(everyCommand(own), "\\pow").matches[0].insert, "\\pow{}");
+    // Redefined with an argument, it is still suggested once
+    assert.equal(matching(everyCommand(own), "\\hat").matches.filter((m) => m.insert === "\\hat{}").length, 1);
+});
+
 test("the user's own commands come before the ones MatTalX knows", () => {
     const own = [{type: "\\newcommand", newInput: "\\ar", output: "\\rightarrow"}];
     assert.equal(matching(everyCommand(own), "\\ar").matches[0].insert, "\\ar");

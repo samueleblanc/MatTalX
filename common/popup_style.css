@@ -121,6 +121,7 @@ body {
     padding: 0px 6px 3px 0px;
     cursor: default;
 }
+#assignShortcuts,
 #completionBtn {
     display: none;
 }
@@ -223,6 +224,35 @@ input[type=button], input[type=reset] {
     border-collapse: collapse;
     background: none;
 }
+/* Each command the user builds is a block of two rows. The blocks are set apart by an
+   empty row and by a background of their own, a little darker than the settings box, so
+   it is clear which rows go together */
+#commandsBuilt {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+#commandsBuilt tr.commandGap td {
+    height: 10px;
+    padding: 0;
+}
+#commandsBuilt tr.commandMain td {
+    padding: 6px 4px 2px 4px;
+}
+#commandsBuilt tr.commandArgs td {
+    padding: 2px 4px 6px 4px;
+}
+body.lightChosen #commandsBuilt tr.commandMain td,
+body.lightChosen #commandsBuilt tr.commandArgs td {
+    background-color: rgb(230, 230, 230);
+}
+body.darkChosen #commandsBuilt tr.commandMain td,
+body.darkChosen #commandsBuilt tr.commandArgs td {
+    background-color: rgb(22, 22, 22);
+}
+#commandsBuilt tr.commandMain td:first-child { border-top-left-radius: 6px; }
+#commandsBuilt tr.commandMain td:last-child { border-top-right-radius: 6px; }
+#commandsBuilt tr.commandArgs td:first-child { border-bottom-left-radius: 6px; }
+#commandsBuilt tr.commandArgs td:last-child { border-bottom-right-radius: 6px; }
 #title_container {
     display: flex;
     align-items: center;
@@ -317,6 +347,7 @@ body.lightChosen #subtitle { color: #0f8867; }
         background-color: lightgrey;
     }
     #convert,
+    #assignShortcuts,
     #reset,
     #completionBtn,
     #copy,
@@ -325,6 +356,7 @@ body.lightChosen #subtitle { color: #0f8867; }
         background-color: rgb(230, 229, 229);
     }
     #convert:hover,
+    #assignShortcuts:hover,
     #reset:hover,
     #completionBtn:hover,
     #copy:hover,
