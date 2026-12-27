@@ -53,21 +53,39 @@ function shortcutsMessage(commands) {
     return {text, anyMissing: missing.length > 0, completeKeys: shortcuts[1].keys};
 };
 
+function phoneMessage() {
+    // The same part for Firefox for Android, where there are no shortcuts: the popup is the
+    // only way to convert, so the message says how to use it instead
+    return "Write in the box above, tap Convert, then tap Copy text and paste the result " +
+    "wherever you want.\r\n\r\n";
+};
+
+function completionTip(completeKeys) {
+    // How to find a command one cannot remember
+    // Without shortcuts there is only the button, which can be hidden: there is then no tip
+    if ((!browserCommands) && (!showCompletionBtn.checked)) {
+        return "";
+    };
+    const how = (!browserCommands) ? "tap Completion" :
+        "press " + ((completeKeys) ? completeKeys : "the shortcut that suggests commands");
+    return " If you cannot remember one, write a part of it and " + how + ": '\\arrow' finds '\\rightarrow'.";
+};
+
 // Message for first time users
 function firstMessage(version, commands) {
     // Fills both boxes: something to convert on the left, what to do with it on the right.
     // The first thing someone does should be pressing Convert and seeing it work, rather
     // than reading a list of what can go wrong.
     const example = "For all $\\epsilon > 0$, there is $N > 0$ such that $n > N$ implies $|x_n - x| < \\epsilon$, where $x \\in \\mathbb R$.";
-    const shortcuts = shortcutsMessage(commands);
-    const tutorial = "Welcome to 𝑀ᴀᴛ𝑇ᴀʟ𝑋 " + version + "! Press Convert to see what the box above gives.\r\n\r\n" +
+    // Without the commands API, which is Firefox for Android, nothing is said of shortcuts
+    const shortcuts = (browserCommands) ? shortcutsMessage(commands) :
+        {text: phoneMessage(), anyMissing: false, completeKeys: ""};
+    const tutorial = "Welcome to 𝑀ᴀᴛ𝑇ᴀʟ𝑋 " + version + "! " + ((browserCommands) ? "Press" : "Tap") + " Convert to see what the box above gives.\r\n\r\n" +
     shortcuts.text +
     "The maths goes between $ ... $, so an ordinary sentence stays an ordinary sentence. " +
     "To convert everything without writing the dollar signs, tick 'Math mode' under the question mark (?).\r\n\r\n" +
-    "Commands are the ones from 𝐿ᴬ𝑇ᴇ𝑋, and they all start with a backslash. If you cannot " +
-    "remember one, write a part of it and press " +
-    ((shortcuts.completeKeys) ? shortcuts.completeKeys : "the shortcut that suggests commands") +
-    ": '\\arrow' finds '\\rightarrow'.\r\n\r\n" +
+    "Commands are the ones from 𝐿ᴬ𝑇ᴇ𝑋, and they all start with a backslash." +
+    completionTip(shortcuts.completeKeys) + "\r\n\r\n" +
     "Everything has to fit on a line, so x^{x^{x}} has no answer. When a command has none, " +
     "𝑀ᴀᴛ𝑇ᴀʟ𝑋 names it under the second box.";
     textIn.value = example;  // In "text_input" form

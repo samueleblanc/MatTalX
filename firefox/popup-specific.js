@@ -80,8 +80,9 @@ window.addEventListener("DOMContentLoaded", () => {
     const manifest = browser.runtime.getManifest();
     applyStoredSettings().then(installReason).then(async (reason) => {
         if (reason === "install") {
-            // Which shortcuts the browser really assigned. Null when it has no commands API
-            // or does not answer, and the message then lists the suggested ones
+            // Which shortcuts the browser really assigned. Null when it does not answer, and
+            // the message then lists the suggested ones, or when it has no commands API, and
+            // the message then leaves the shortcuts out
             const commands = (browserCommands) ? await browserCommands.getAll().catch(() => null) : null;
             firstMessage(manifest.version, commands);
         } else if (reason === "update") {
