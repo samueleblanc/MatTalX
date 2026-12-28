@@ -8,9 +8,11 @@
 
 "use strict";
 
-// Firefox gives the promise based 'browser', Chrome only gives 'chrome'
-// Neither exists in node, where the tests put their own storage in their place
-const onFirefox = (typeof browser !== "undefined");
+// Neither 'browser' nor 'chrome' exists in node, where the tests put their own storage in
+// their place. Finding 'browser' is not enough to say this is Firefox: Chrome has had one
+// too since version 148. The address an extension is served from still tells them apart
+const onFirefox = (typeof browser !== "undefined") &&
+                  (browser.runtime.getURL("").startsWith("moz-extension:"));
 const api = onFirefox ? browser : ((typeof chrome !== "undefined") ? chrome : undefined);
 
 // Chrome has always kept the settings in sync storage and Firefox in local storage
@@ -29,6 +31,7 @@ export function useStorage(storage, deviceStorage) {
     // The second one stands in for local storage where the two are not the same
     area = storage;
     localArea = (deviceStorage) ? deviceStorage : storage;
+    broughtBack = null;
 };
 
 // Both are read in a service worker too, where there is no window, hence the guards
@@ -79,8 +82,56 @@ export function isShortcut(keyPressed, shortcut) {
            (Boolean(keyPressed.metaKey) === asked("Command"));
 };
 
+// The one time settings are brought back in the life of this page, so that two reads at
+// once don't both do it
+let broughtBack = null;
+
+function bringSettingsBack() {
+    // From 3.0.0 to 3.2.0, MatTalX took Chrome 148 and later for Firefox and kept the
+    // settings on the device. What it wrote there is taken back to sync storage, where
+    // the settings from before 3.0.0 are still waiting. The settings on the device are the
+    // ones the user has been seeing, so they win, but the commands built on either side
+    // are all kept: the older ones only looked as if they were gone
+    const names = Object.keys(defaultSettings).filter((key) => !onDevice.includes(key));
+    return new Promise((resolve) => {
+        if (area === localArea) {
+            resolve();
+            return;
+        };
+        localArea.get(names, (strayed) => {
+            if (Object.keys(strayed).length === 0) {
+                resolve();
+                return;
+            };
+            area.get("built_commands", (synced) => {
+                const recent = strayed["built_commands"] || [];
+                const redefined = new Set(recent.map((command) => command.newInput));
+                const older = (synced["built_commands"] || []).filter(
+                    (command) => !redefined.has(command.newInput));
+                write(area, {...strayed, "built_commands": [...older, ...recent]}).then((refused) => {
+                    if (refused) {
+                        // Too much for sync storage, which the device had room for: the
+                        // settings stay where they are rather than stop being saved
+                        area = localArea;
+                        resolve();
+                        return;
+                    };
+                    localArea.remove(names, () => { refusal(); resolve(); });
+                });
+            });
+        });
+    });
+};
+
 export function loadSettings() {
     // Gives back every setting, with its default value when nothing is stored
+    if (broughtBack === null) {
+        broughtBack = bringSettingsBack();
+    };
+    return broughtBack.then(readSettings);
+};
+
+function readSettings() {
     // The two reads go out together rather than one after the other: nothing the user
     // does is kept until both are back, so the time they take is time that can be lost
     return new Promise((resolve) => {
@@ -96,14 +147,24 @@ export function loadSettings() {
                     settings[key] = stored[key];
                 };
             };
-            // What the device holds wins over the copy an older version left in sync
-            // storage, and that copy is taken across the first time it is read, so that
-            // nobody upgrading loses what they had left in the first box
+            // What the device holds wins over the copy a version before 3.0.1 left in sync
+            // storage. That copy is taken across the first time it is read, so that nobody
+            // upgrading loses what they had left in the first box, and then deleted: it is
+            // text the user wrote, and nothing reads it anymore
             for (const key of onDevice) {
+                const leftBehind = (stored[key] !== undefined) && (area !== localArea);
                 if (kept[key] !== undefined) {
                     settings[key] = kept[key];
-                } else if ((stored[key] !== undefined) && (area !== localArea)) {
-                    localArea.set({[key]: stored[key]});
+                    if (leftBehind) {
+                        area.remove(key, refusal);
+                    };
+                } else if (leftBehind) {
+                    // Only once the device has it, or a refused write would lose the text
+                    write(localArea, {[key]: stored[key]}).then((refused) => {
+                        if (!refused) {
+                            area.remove(key, refusal);
+                        };
+                    });
                 };
             };
             resolve(settings);

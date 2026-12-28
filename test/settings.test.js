@@ -124,7 +124,18 @@ test("what an older version left in sync storage is taken across, not lost", asy
     assert.equal(settings["box1"], "left in 3.0.0");
     assert.equal(settings["font_size"], 22);
     assert.equal(device.stored["box1"], "left in 3.0.0");
-    // And the copy stays where it is, for a machine still running the older version
+    // And the copy goes once it has been taken across, and only the copy
+    assert.equal(synced.stored["box1"], undefined);
+    assert.equal(synced.stored["font_size"], 22);
+});
+
+test("the copy in sync storage stays until the device has the text", async () => {
+    // A write that is still going, or that never ends, is no reason to delete anything
+    const synced = fakeStorage({box1: "left in 3.0.0"});
+    const device = {...fakeStorage(), set() {}};
+    useStorage(synced, device);
+    const settings = await loadSettings();
+    assert.equal(settings["box1"], "left in 3.0.0");
     assert.equal(synced.stored["box1"], "left in 3.0.0");
 });
 
@@ -134,6 +145,42 @@ test("what the device holds wins over the copy left behind", async () => {
     useStorage(synced, device);
     const settings = await loadSettings();
     assert.equal(settings["box1"], "what was written here");
+    // Everyone who went through 3.0.1 is in this case, so the copy has to go here too
+    assert.equal(synced.stored["box1"], undefined);
+    assert.equal(device.stored["box1"], "what was written here");
+});
+
+test("where the two storages are the same, the first box is not deleted", async () => {
+    // Firefox keeps everything in local storage: there is no copy, only the text itself
+    const storage = fakeStorage({box1: "$\\alpha$"});
+    useStorage(storage);
+    const settings = await loadSettings();
+    assert.equal(settings["box1"], "$\\alpha$");
+    assert.equal(storage.stored["box1"], "$\\alpha$");
+});
+
+test("settings kept on the device by mistake go back to sync storage", async () => {
+    // Chrome 148 brought a 'browser' of its own, and MatTalX took it for Firefox
+    const command = (newInput, output) => ({type: "\\newcommand", newInput, output});
+    const synced = fakeStorage({font_size: 22, built_commands: [command("\\RR", "old"), command("\\QQ", "q")]});
+    const device = fakeStorage({font_size: 16, built_commands: [command("\\RR", "new")],
+                                box1: "$x$", notes_seen: "3.2.0"});
+    useStorage(synced, device);
+    const [settings, again] = await Promise.all([loadSettings(), loadSettings()]);
+    assert.deepEqual(settings, again);
+    // What the user has been seeing wins, and the commands that seemed lost are back
+    assert.equal(settings["font_size"], 16);
+    assert.deepEqual(settings["built_commands"], [command("\\QQ", "q"), command("\\RR", "new")]);
+    assert.deepEqual(synced.stored["built_commands"], settings["built_commands"]);
+    // Only the settings leave the device
+    assert.deepEqual(device.stored, {box1: "$x$", notes_seen: "3.2.0"});
+});
+
+test("the settings from before are found again when nothing was saved since", async () => {
+    const synced = fakeStorage({font_size: 22});
+    useStorage(synced, fakeStorage({reason: "update"}));
+    assert.equal((await loadSettings())["font_size"], 22);
+    assert.deepEqual(synced.stored, {font_size: 22});
 });
 
 test("a fresh install is remembered, and carries no version to start from", async () => {

@@ -22,6 +22,13 @@ const latex = "𝐿ᴬ𝑇ᴇ𝑋";
 // wherever it appears: a user who skipped it needs it as much as one who did not
 export const releaseNotes = [
     {
+        version : "3.2.1",
+        notes : [
+            "Bug fix: On recent versions of Chrome and Edge, your settings follow you between devices " +
+            "again, and the commands you built before 3.0.0 are back if they had gone missing."
+        ]
+    },
+    {
         version : "3.2.0",
         notes : [
             "Your own commands can now take arguments! For instance, with '\\newcommand{\\norm}[1]{\\|#1\\|}' in " +
